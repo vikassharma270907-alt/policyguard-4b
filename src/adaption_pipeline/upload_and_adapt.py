@@ -52,8 +52,14 @@ def validate_adapted_rows(rows: list[dict]) -> dict[str, int]:
             if "enhanced_completion" in row
             else row.get("completion", "")
         )
-        ok, _, _ = parse_model_output(comp)
-        if ok and _valid_trace_format(comp):
+        ok, decision, _ = parse_model_output(comp)
+        if (
+            isinstance(comp, str)
+            and ok
+            and decision is not None
+            and decision.has_consistent_injection_flag()
+            and _valid_trace_format(comp)
+        ):
             valid += 1
         else:
             invalid_ids.append(idx)
@@ -172,6 +178,8 @@ def main():
     args = parser.parse_args()
     if args.estimate_only and args.adapt:
         parser.error("Choose either --estimate-only or --adapt")
+    if args.raw and (args.adapt or args.estimate_only):
+        parser.error("--raw cannot be combined with --adapt or --estimate-only")
 
     dataset_id = args.dataset_id
     if not dataset_id or args.upload:
@@ -247,9 +255,23 @@ def main():
             )
             if args.adapt and not args.no_wait:
                 completed = client.datasets.wait_for_completion(target_dataset_id)
-                existing["status"] = getattr(completed, "status", None)
+                status = getattr(completed, "status", None)
+                existing["status"] = status
                 existing["row_count"] = getattr(completed, "row_count", None)
-                print("Adapted dataset ID:", target_dataset_id, "status:", existing["status"])
+                dest.write_text(json.dumps(existing, indent=2), encoding="utf-8")
+                if status != "succeeded":
+                    err_data = getattr(completed, "error_data", None)
+                    err_msg = getattr(err_data, "message", None)
+                    detail = f": {err_msg}" if err_msg else ""
+                    raise RuntimeError(
+                        f"Adaptive Data job {target_dataset_id} failed with status {status}{detail}"
+                    )
+                print(
+                    "Adapted dataset ID:",
+                    target_dataset_id,
+                    "status:",
+                    existing["status"],
+                )
             dest.write_text(json.dumps(existing, indent=2), encoding="utf-8")
         if args.validate_adapted:
             with TemporaryDirectory() as folder:

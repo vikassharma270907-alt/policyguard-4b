@@ -4,8 +4,43 @@ import argparse
 import json
 import shutil
 import tarfile
+from contextlib import contextmanager
 from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
+
+ZSTD_MAGIC = b"\x28\xb5\x2f\xfd"
+MAX_ZSTD_UNCOMPRESSED_BYTES = 512 * 1024 * 1024
+
+
+@contextmanager
+def _open_archive(source: Path):
+    with source.open("rb") as fh:
+        magic = fh.read(4)
+    if magic == ZSTD_MAGIC:
+        import zstandard as zstd
+
+        with TemporaryDirectory() as tmp_dir:
+            tar_path = Path(tmp_dir) / "checkpoint.tar"
+            total = 0
+            with (
+                source.open("rb") as src,
+                tar_path.open("wb") as dst,
+                zstd.ZstdDecompressor().stream_reader(src) as reader,
+            ):
+                while True:
+                    chunk = reader.read(1048576)
+                    if not chunk:
+                        break
+                    total += len(chunk)
+                    if total > MAX_ZSTD_UNCOMPRESSED_BYTES:
+                        raise ValueError("Decompressed Zstd archive exceeds safety cap")
+                    dst.write(chunk)
+            with tarfile.open(tar_path, "r:") as archive:
+                yield archive
+        return
+    with tarfile.open(source, "r:*") as archive:
+        yield archive
+
 
 REQUIRED = {"adapter_config.json", "adapter_model.safetensors"}
 ALLOWED = REQUIRED | {
@@ -33,7 +68,7 @@ def unpack(source: Path, target: Path, evidence_dir: Path | None = None):
         raise FileExistsError(target)
     target.parent.mkdir(parents=True, exist_ok=True)
     with (
-        tarfile.open(source, "r:*") as archive,
+        _open_archive(source) as archive,
         TemporaryDirectory(dir=target.parent) as tmp,
     ):
         stage = Path(tmp) / "adapter"
@@ -41,6 +76,7 @@ def unpack(source: Path, target: Path, evidence_dir: Path | None = None):
         evidence_stage = Path(tmp) / "evidence"
         evidence_stage.mkdir()
         roots = set()
+        total_extracted = 0
         for member in archive:
             path = PurePosixPath(member.name)
             if (
@@ -48,24 +84,36 @@ def unpack(source: Path, target: Path, evidence_dir: Path | None = None):
                 or path.is_absolute()
                 or ".." in path.parts
                 or "\\" in member.name
-                or not 0 < member.size <= 2**31
+                or not 0 < member.size <= MAX_ZSTD_UNCOMPRESSED_BYTES
             ):
                 if path.name in ALLOWED or path.name in EVIDENCE_FILES:
                     raise ValueError("Invalid adapter archive entry")
                 continue
             if path.name in ALLOWED:
+                total_extracted += member.size
+                if total_extracted > MAX_ZSTD_UNCOMPRESSED_BYTES:
+                    raise ValueError("Extracted archive payload exceeds safety cap")
                 roots.add(path.parent)
                 if len(roots) != 1:
                     raise ValueError(
                         "Expected a single LoRA checkpoint directory with config and safetensors"
                     )
-                with (stage / path.name).open("xb") as out:
-                    shutil.copyfileobj(archive.extractfile(member), out)
+                with archive.extractfile(member) as extracted:
+                    if extracted is None:
+                        raise ValueError("Unreadable adapter archive entry")
+                    with (stage / path.name).open("xb") as out:
+                        shutil.copyfileobj(extracted, out)
             elif evidence_dir is not None and path.name in EVIDENCE_FILES:
+                total_extracted += member.size
+                if total_extracted > MAX_ZSTD_UNCOMPRESSED_BYTES:
+                    raise ValueError("Extracted archive payload exceeds safety cap")
                 dest_ev = evidence_stage / path.name
                 if not dest_ev.exists():
-                    with dest_ev.open("xb") as out:
-                        shutil.copyfileobj(archive.extractfile(member), out)
+                    with archive.extractfile(member) as extracted:
+                        if extracted is None:
+                            raise ValueError("Unreadable evidence archive entry")
+                        with dest_ev.open("xb") as out:
+                            shutil.copyfileobj(extracted, out)
         if len(roots) != 1 or not REQUIRED.issubset(p.name for p in stage.iterdir()):
             raise ValueError(
                 "Expected a single LoRA checkpoint with config and safetensors"
@@ -77,18 +125,25 @@ def unpack(source: Path, target: Path, evidence_dir: Path | None = None):
         raw_base = config.get("base_model_name_or_path")
         canonical_base = BASE_MODEL_ALIASES.get(raw_base, raw_base)
         if evidence_dir is not None:
+            if evidence_dir.is_symlink():
+                raise ValueError("Refusing symlink evidence directory")
             evidence_dir.mkdir(parents=True, exist_ok=True)
+            resolved_ev = evidence_dir.resolve()
             for item in evidence_stage.iterdir():
-                shutil.copyfile(item, evidence_dir / item.name)
+                dest_item = evidence_dir / item.name
+                if dest_item.is_symlink() or dest_item.resolve().parent != resolved_ev:
+                    raise ValueError(f"Unsafe evidence destination: {dest_item}")
+                shutil.copyfile(item, dest_item)
             provenance = {
                 "raw_base_model_name_or_path": raw_base,
                 "canonical_base_model_name_or_path": canonical_base,
                 "r": config.get("r"),
                 "lora_alpha": config.get("lora_alpha"),
             }
-            (evidence_dir / "adapter_provenance.json").write_text(
-                json.dumps(provenance, indent=2), encoding="utf8"
-            )
+            prov_path = evidence_dir / "adapter_provenance.json"
+            if prov_path.is_symlink() or prov_path.resolve().parent != resolved_ev:
+                raise ValueError(f"Unsafe provenance destination: {prov_path}")
+            prov_path.write_text(json.dumps(provenance, indent=2), encoding="utf8")
         stage.rename(target)
 
 

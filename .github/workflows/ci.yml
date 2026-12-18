@@ -1,4 +1,4 @@
-﻿name: PolicyGuard-4B CI
+name: PolicyGuard-4B CI
 
 on:
   push:
@@ -43,6 +43,7 @@ jobs:
         shell: bash
         run: |
           ruff check src scripts tests
+          ruff format --check src scripts tests
           python -m compileall -q src scripts tests
 
       - name: Run test suite and preflight

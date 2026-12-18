@@ -1,6 +1,8 @@
 # PolicyGuard-4B Feature Discovery & Prioritization Report
 
-This report evaluates 27 candidate improvements (the 25 baseline candidates plus 2 discovered directly during our Wave A audit) for **PolicyGuard-4B** against tonight's **Dec 17, 2026 11:59 PM IST** cutoff.
+> **Historical Pre-Submission Record (17 December 2026):** Evaluates candidate improvements prior to the **18 Dec 2026** HackCulture submission lock (`6b24ccae8773716018be8bec`). For post-submission audit fixes and verification results, see [../BUG_FIX_REPORT.md](../BUG_FIX_REPORT.md) and [../FULL_AUDIT_REPORT.md](../FULL_AUDIT_REPORT.md).
+
+This report evaluates 27 candidate improvements (the 25 baseline candidates plus 2 discovered directly during our Wave A audit) for **PolicyGuard-4B** against Dec 17, 2026 11:59 PM IST planning targets (later extended to Dec 19, 2026).
 
 > **Constraint**: Keep all 400 original held-out test rows (`test_id`, `test_ood`, `test_adversarial`) and 300 `dev_val` rows byte-frozen so Base 0-shot, Base 3-shot, and Tuned comparisons remain apples-to-apples.
 

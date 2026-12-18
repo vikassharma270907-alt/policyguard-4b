@@ -17,6 +17,7 @@ dependencies = [
   "fastapi>=0.110.0",
   "uvicorn>=0.29.0",
   "python-dotenv>=1.0.0",
+  "zstandard>=0.23.0",
 ]
 
 [project.optional-dependencies]
@@ -32,6 +33,7 @@ inference = [
   "safetensors>=0.4.3",
   "accelerate>=1.5",
   "bitsandbytes>=0.46",
+  "huggingface_hub>=1.5,<2",
 ]
 test = [
   "pytest>=8.0.0",
@@ -43,6 +45,7 @@ dev = [
   "httpx>=0.27.0",
   "nbformat>=5.10",
   "adaption==0.21.0",
+  "ruff>=0.11",
 ]
 
 [tool.setuptools.packages.find]

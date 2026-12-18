@@ -140,39 +140,6 @@ def test_batched_resume_counterfactual_and_detailed_compare(tmp_path):
     data_dir = tmp_path / "data"
     shutil.copytree("data", data_dir)
 
-    # Create a small diagnostic test_counterfactual.jsonl if not yet generated in data/.
-    id_rows = [
-        json.loads(line)
-        for line in (data_dir / "test_id.jsonl")
-        .read_text(encoding="utf-8")
-        .splitlines()
-        if line.strip()
-    ]
-    cf_rows = [
-        {
-            **id_rows[0],
-            "id": "cf_0001",
-            "split": "test_counterfactual",
-            "pair_id": "pair_1",
-            "counterfactual_type": "en_hinglish_pair",
-            "variant": "en",
-            "expected_flip": False,
-        },
-        {
-            **id_rows[0],
-            "id": "cf_0002",
-            "split": "test_counterfactual",
-            "pair_id": "pair_1",
-            "counterfactual_type": "en_hinglish_pair",
-            "variant": "hinglish",
-            "expected_flip": False,
-        },
-    ]
-    (data_dir / "test_counterfactual.jsonl").write_text(
-        "\n".join(json.dumps(r, ensure_ascii=False) for r in cf_rows) + "\n",
-        encoding="utf-8",
-    )
-
     out_dir = tmp_path / "eval"
     batch_calls = []
 
@@ -201,8 +168,7 @@ def test_batched_resume_counterfactual_and_detailed_compare(tmp_path):
         with patch.object(sys, "argv", cmd):
             main()
 
-    # 3 splits * 4 rows / batch_size 2 = 6 batches + 1 batch of 2 counterfactual rows = 7 calls.
-    assert batch_calls == [2, 2, 2, 2, 2, 2, 2]
+    assert batch_calls == [2] * 8
     assert (out_dir / "base_zero_shot_test_counterfactual_preds.jsonl").is_file()
     assert (out_dir / "base_zero_shot_counterfactual_summary.json").is_file()
     summary = json.loads(
@@ -291,3 +257,25 @@ def test_compare_writes_taxonomy_domain_language_and_markdown(tmp_path):
         == 0
     )
     assert format_comparison_markdown(comp_json) == comp_md
+
+    for mode in ("base_zero_shot", "base_three_shot", "tuned"):
+        metadata = eval_dir / f"{mode}_metadata.json"
+        metadata.write_text(
+            json.dumps({**release.read_json(metadata), "base_revision": "main"})
+        )
+    with (
+        patch.object(sys, "argv", ["compare", "--eval-dir", str(eval_dir)]),
+        pytest.raises(ValueError, match="incompatible"),
+    ):
+        compare_main()
+    assert (eval_dir / "comparison.md").read_text(encoding="utf-8") == comp_md
+
+
+def test_counterfactual_hash_is_required(tmp_path):
+    from src.eval.run_benchmark import frozen_inputs
+
+    shutil.copytree("data", tmp_path / "data")
+    with (tmp_path / "data/test_counterfactual.jsonl").open("ab") as stream:
+        stream.write(b"\n")
+    with pytest.raises(ValueError, match="Frozen data mismatch"):
+        frozen_inputs(tmp_path / "data", True)

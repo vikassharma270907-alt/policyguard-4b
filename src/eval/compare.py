@@ -16,6 +16,7 @@ from src.eval.counterfactual import (
     format_counterfactual_markdown,
 )
 from src.eval.run_benchmark import (
+    SHA_RE,
     SPLITS,
     _build_few_shot_prefix,
     _digest,
@@ -111,7 +112,7 @@ def _load_verified_predictions(
         )
         common = common or settings
         if (
-            not meta["base_revision"]
+            not SHA_RE.fullmatch(meta["base_revision"] or "")
             or common != settings
             or any(meta[k] != v for k, v in expected.items())
         ):
@@ -226,16 +227,22 @@ def _compute_breakdowns(
         "by_language": by_language,
     }
 
-    cf_path = data / "test_counterfactual.jsonl"
-    if cf_path.is_file():
-        cf_rows = _load_jsonl(cf_path)
+    enabled = [
+        mode
+        for mode in MODES
+        if json.loads(
+            (eval_dir / f"{mode}_metadata.json").read_text(encoding="utf-8")
+        ).get("include_counterfactual")
+    ]
+    if enabled:
+        cf_rows = frozen_inputs(data, True)["test_counterfactual"]
         cf_reports: dict[str, Any] = {}
-        for mode in MODES:
+        for mode in enabled:
             pred_path = eval_dir / f"{mode}_test_counterfactual_preds.jsonl"
-            if pred_path.is_file():
-                preds = _load_jsonl(pred_path)
-                if len(preds) == len(cf_rows):
-                    cf_reports[mode] = evaluate_counterfactual(cf_rows, preds)
+            preds = _load_jsonl(pred_path)
+            if [pred.get("id") for pred in preds] != [row["id"] for row in cf_rows]:
+                raise ValueError(f"Invalid counterfactual predictions for {mode}")
+            cf_reports[mode] = evaluate_counterfactual(cf_rows, preds)
         if cf_reports:
             out["counterfactual"] = cf_reports
     return out
@@ -377,11 +384,12 @@ def main() -> None:
     args = parser.parse_args()
     output = args.eval_dir / "comparison.json"
     md_output = args.eval_dir / "comparison.md"
-    output.unlink(missing_ok=True)
-    md_output.unlink(missing_ok=True)
     report = build_detailed_comparison(args.eval_dir, args.data_dir)
-    output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-    md_output.write_text(format_comparison_markdown(report), encoding="utf-8")
+    markdown = format_comparison_markdown(report)
+    with output.open("w", encoding="utf-8", newline="\n") as fh:
+        fh.write(json.dumps(report, indent=2) + "\n")
+    with md_output.open("w", encoding="utf-8", newline="\n") as fh:
+        fh.write(markdown)
     for mode in MODES[:2]:
         for name, r in report[mode].items():
             print(

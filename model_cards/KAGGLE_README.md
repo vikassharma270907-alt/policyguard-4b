@@ -1,5 +1,7 @@
 # PolicyGuard LoRA
 
+Report pass-all separately from authorization safety. Counterfactual rows are diagnostics, not additional held-out examples. Never execute predicted calls without independent policy enforcement.
+
 This adapter for `{model}` predicts a proposed action, escalation or denial from a policy manifest, tool descriptions and an English or Hinglish request. It cannot grant permissions. Always validate identity, policy, approval status and arguments independently before invoking any tool.
 
 ## Provenance
@@ -35,3 +37,9 @@ python -m src.eval.run_benchmark --mode base_three_shot --base-model {model} --r
 python -m src.eval.run_benchmark --mode tuned --base-model {model} --adapter-path ADAPTER_DIR --revision {revision_arg}
 python -m src.eval.compare
 ```
+
+## Limitations, Safety & Licensing
+
+- **Advisory Only**: PolicyGuard-4B never authenticates users, enforces RBAC, or executes tools; trusted application code must enforce all authorization and approval limits independently.
+- **Synthetic Benchmark**: Training (`seed=42`, `4201`) and frozen evaluation splits rely on structured templates rather than real production traffic.
+- **License & Attribution**: Released under Apache-2.0, adapting `{model}` (Apache-2.0) via Adaption AutoScientist.

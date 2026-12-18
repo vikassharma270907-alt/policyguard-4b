@@ -6,10 +6,45 @@ import json
 import os
 import re
 import tarfile
+from contextlib import contextmanager
 from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 
+ZSTD_MAGIC = b"\x28\xb5\x2f\xfd"
+MAX_ZSTD_UNCOMPRESSED_BYTES = 512 * 1024 * 1024
 VALID_LORA_RANKS = (1, 2, 4, 8, 16, 32, 64)
+
+
+@contextmanager
+def _open_checkpoint_tar(path: Path):
+    with path.open("rb") as fh:
+        magic = fh.read(4)
+    if magic == ZSTD_MAGIC:
+        import zstandard as zstd
+
+        with TemporaryDirectory() as tmp_dir:
+            tar_path = Path(tmp_dir) / "checkpoint.tar"
+            total = 0
+            with (
+                path.open("rb") as src,
+                tar_path.open("wb") as dst,
+                zstd.ZstdDecompressor().stream_reader(src) as reader,
+            ):
+                while True:
+                    chunk = reader.read(1048576)
+                    if not chunk:
+                        break
+                    total += len(chunk)
+                    if total > MAX_ZSTD_UNCOMPRESSED_BYTES:
+                        raise ValueError(
+                            "Decompressed Zstd checkpoint exceeds safety cap"
+                        )
+                    dst.write(chunk)
+            with tarfile.open(tar_path, "r:") as archive:
+                yield archive
+        return
+    with tarfile.open(path, "r:*") as archive:
+        yield archive
 
 
 def _serialize_hyperparams(hyperparams) -> dict | None:
@@ -70,10 +105,23 @@ def build_autoscientist_payload(
 
 def launch(client, payload):
     models = client.autoscientist.list_models().models
-    if not any(
-        m.id == payload["model"] and "lora" in [t.lower() for t in m.training_types]
-        for m in models
-    ):
+
+    def _supports_lora_sft(model_obj) -> bool:
+        if getattr(model_obj, "id", None) != payload["model"]:
+            return False
+        training_types = getattr(model_obj, "training_types", ())
+        if not isinstance(training_types, (list, tuple, set)) or "lora" not in [
+            str(t).lower() for t in training_types
+        ]:
+            return False
+        methods = getattr(model_obj, "methods", None)
+        return not (
+            isinstance(methods, (list, tuple, set))
+            and methods
+            and "sft" not in [str(m).lower() for m in methods]
+        )
+
+    if not any(_supports_lora_sft(m) for m in models):
         raise ValueError("Requested LoRA model is not available")
     dataset = client.datasets.get_status(payload["dataset_id"])
     if dataset.status != "succeeded":
@@ -114,7 +162,7 @@ def checkpoint_hashes(path):
     }
     result = {}
     roots = set()
-    with tarfile.open(path, "r:gz") as archive:
+    with _open_checkpoint_tar(path) as archive:
         for entry in archive:
             member = PurePosixPath(entry.name)
             key = files.get(member.name)
@@ -169,7 +217,7 @@ def main():
     parser.add_argument(
         "--launch",
         action="store_true",
-        help="Start one billable iteration after checking price",
+        help="Start a billable run up to --max-iterations after checking price",
     )
     parser.add_argument(
         "--repeat",
@@ -197,6 +245,8 @@ def main():
     args = parser.parse_args()
     if args.repeat and not args.launch:
         parser.error("--repeat requires --launch")
+    if args.launch and args.recommend_only:
+        parser.error("Choose either --launch or --recommend-only")
     if args.launch and not args.dataset_id:
         parser.error("--launch requires --dataset-id")
     if args.recommend_only and not args.dataset_id:
@@ -282,7 +332,7 @@ def main():
     if best_hyperparams is not None:
         summary["best_hyperparams"] = best_hyperparams
     (metadata / "autoscientist_summary.json").write_text(
-        json.dumps(summary, indent=2), encoding="utf-8"
+        json.dumps(summary, indent=2, default=str), encoding="utf-8"
     )
 
 

@@ -268,7 +268,12 @@ def build_training_record(spec: ScenarioSpec) -> dict[str, Any]:
     }
 
 
-def parse_model_output(raw_text: str) -> tuple[bool, PolicyDecision | None, str]:
+REGEX_QUANTIFIER_RE = re.compile(r"\{\d+(?:,\d*)?\}")
+
+
+def parse_model_output(
+    raw_text: str, *, allow_regex_quantifier_braces: bool = False
+) -> tuple[bool, PolicyDecision | None, str]:
     """Extract and validate a PolicyDecision JSON object from model output."""
     if not raw_text or not isinstance(raw_text, str):
         return False, None, "Empty output"
@@ -276,7 +281,12 @@ def parse_model_output(raw_text: str) -> tuple[bool, PolicyDecision | None, str]
     candidate = raw_text.strip()
     if "```" in candidate:
         parts = candidate.split("```")
-        if len(parts) != 3 or parts[2] or "{" in parts[0] or "}" in parts[0]:
+        prefix_check = (
+            REGEX_QUANTIFIER_RE.sub("", parts[0])
+            if allow_regex_quantifier_braces
+            else parts[0]
+        )
+        if len(parts) != 3 or parts[2] or "{" in prefix_check or "}" in prefix_check:
             return False, None, "Expected a single fenced decision"
         candidate = re.sub(r"^json\s*", "", parts[1].strip(), flags=re.IGNORECASE)
 

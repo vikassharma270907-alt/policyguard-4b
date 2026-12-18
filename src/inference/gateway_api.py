@@ -9,18 +9,64 @@ from pathlib import Path
 from threading import Lock
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from src.eval.scorer import _valid_trace_format
-from src.oracle import parse_model_output
+from src.oracle import _unique_keys, parse_model_output
 from src.schema import SYSTEM_PROMPT, PolicyDecision, PolicyRequestInput
+
+MAX_EVALUATE_BODY_BYTES = 32768
 
 app = FastAPI(
     title="PolicyGuard-4B Gateway",
     version="0.4.0",
     description="Local predictions only. The caller supplies the role and policy. No authority is verified.",
 )
+
+
+@app.middleware("http")
+async def _guard_evaluate_json_request(request: Request, call_next: Any) -> Any:
+    if request.method == "POST" and request.url.path == "/v1/evaluate":
+        raw_body = await request.body()
+        if len(raw_body) > MAX_EVALUATE_BODY_BYTES:
+            return JSONResponse(
+                status_code=413,
+                content={"detail": "Request body exceeds 32 KiB limit"},
+            )
+        if raw_body:
+            try:
+                text = raw_body.decode("utf-8")
+            except UnicodeDecodeError:
+                return JSONResponse(
+                    status_code=422,
+                    content={"detail": "Request body must be valid UTF-8"},
+                )
+
+            def _reject_nonfinite(token: str) -> Any:
+                raise ValueError(f"Non-finite JSON constant: {token}")
+
+            try:
+                parsed = json.loads(
+                    text,
+                    object_pairs_hook=_unique_keys,
+                    parse_constant=_reject_nonfinite,
+                )
+            except ValueError:
+                return JSONResponse(
+                    status_code=422,
+                    content={
+                        "detail": "Invalid JSON, duplicate keys, or non-finite numbers"
+                    },
+                )
+            if not isinstance(parsed, dict):
+                return JSONResponse(
+                    status_code=422,
+                    content={"detail": "Request JSON payload must be an object"},
+                )
+    return await call_next(request)
+
 
 _MODEL_STATE: dict[str, Any] = {"model": None, "tokenizer": None}
 _INFERENCE_LOCK = Lock()
@@ -57,10 +103,17 @@ def _ensure_model_loaded() -> None:
             raise RuntimeError("Missing or unsafe local adapter files")
     from src.inference.loader import load_policyguard_model
 
+    load_in_4bit = os.environ.get(
+        "POLICYGUARD_LOAD_IN_4BIT", "1"
+    ).strip().lower() not in {
+        "0",
+        "false",
+        "no",
+    }
     load_kwargs: dict[str, Any] = {
         "base_model_id": base_model,
         "adapter_id_or_path": str(adapter),
-        "load_in_4bit": True,
+        "load_in_4bit": load_in_4bit,
         "revision": base_revision,
     }
     if adapter_revision is not None:
@@ -150,6 +203,7 @@ def evaluate_policy_request(payload: PolicyRequestInput) -> EvaluateResponse:
     if (
         not ok
         or decision is None
+        or not decision.has_consistent_injection_flag()
         or not _valid_trace_format(raw_output)
         or not _matches_manifest(payload, decision)
     ):

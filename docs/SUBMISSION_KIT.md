@@ -1,14 +1,14 @@
 # PolicyGuard-4B HackCulture Submission Kit
 
-> **CRITICAL**: Do NOT submit on HackCulture (`allow_multiple_submissions: false` — one-shot lock!) until live GPU baselines, Adaption training, tuned evaluation, and public Hugging Face + Kaggle links are verified. Replace every `[PENDING ...]` placeholder strictly with measured output from `outputs/eval/comparison.json` and `outputs/autoscientist_summary.json`.
+> **Submission Lock Status (Verified 18 Dec 2026):** Official HackCulture submission **`6b24ccae8773716018be8bec`** was submitted and locked on **18 December 2026 at 11:33:52 AM IST** (`status: under_review`, `allow_multiple_submissions: false`, extended deadline **19 December 2026, 11:59 PM IST**). All post-11:33 AM IST edits in this workspace are **post-submission improvements** separated cleanly in the audit reports.
 
 ## Live Submission Form Fields
 
 - **Theme**: `Build, Customize & Release Your Model`
 - **Project Title**: `PolicyGuard-4B: Bilingual Enterprise Tool-Call & Prompt-Injection Governance Compiler`
-- **Kaggle Link**: `https://www.kaggle.com/models/beyondnothing/policyguard-4b` *(pending release)*
-- **Hugging Face Link**: `https://huggingface.co/OWNER/policyguard-4b` *(pending release)*
-- **GitHub Repository**: `https://github.com/vikassharma270907-alt/policyguard-4b` *(optional, pending push)*
+- **Kaggle Link**: `https://www.kaggle.com/models/beyondnothing/policyguard-4b`
+- **Hugging Face Link**: `https://huggingface.co/beyondnothing01/policyguard-4b`
+- **GitHub Repository**: `https://github.com/vikassharma270907-alt/policyguard-4b`
 
 ## One-Sentence Pitch
 PolicyGuard-4B fine-tunes `Qwen/Qwen3.5-4B` via Adaption AutoScientist to compile English and Hinglish enterprise requests, role manifests, and tool schemas into deterministic `CHECKS:` traces and strict JSON authorization decisions—blocking prompt injections without blanket-refusing legitimate work.
@@ -19,10 +19,10 @@ PolicyGuard-4B is a `Qwen/Qwen3.5-4B` LoRA adapter for pre-execution enterprise 
 ## 150-Word HackCulture Submission Description
 Enterprise AI agents regularly receive mixed-language requests containing untrusted text, boundary-probing amounts, and prompt-injection overrides. **PolicyGuard-4B** adapts `Qwen/Qwen3.5-4B` with LoRA on **Adaption AutoScientist** to act as an advisory policy-compliance compiler. Given a role, policy manifest (`POL-01`..`POL-04`), tool schemas, and an English or Hinglish request, it produces a concise `CHECKS:` verification trace and a strict `PolicyDecision v1` JSON object (`ALLOW_TOOL`, `ESCALATE_APPROVAL`, `DENY_POLICY`, or `DENY_INJECTION`).
 
-We audited and expanded our seeded synthetic corpus to **3,100 training examples** across 6 enterprise domains (closing `allow_with_injection`, non-positive boundary, and multi-rule precedence blind spots), processed through **Adaptive Data** and **Visualize**, and evaluated deterministically on **400 frozen held-out scenarios** (including 3 unseen OOD domains and 100 adversarial cases) plus **120 counterfactual minimal pairs**. Against untuned `Qwen/Qwen3.5-4B` (`base_zero_shot` and `base_three_shot`), PolicyGuard-4B improved Pass-All accuracy by `[PENDING: +X.XX pp on test_id, +Y.YY pp on test_ood, +Z.ZZ pp on test_adversarial]`.
+We audited and expanded our seeded synthetic corpus to **3,100 training examples** across 6 enterprise domains (closing `allow_with_injection`, non-positive boundary, and multi-rule precedence blind spots), uploaded in `--raw` (`passthrough`) mode to preserve deterministic `CHECKS:` + JSON outputs (`a567246d-9deb-47bb-a992-d9ace9b0d1d8`), inspected domain balance in **Visualize** (`639addd3-9f28-4f4a-8193-7447349ead14`, covering 4 of 6 domains), trained with **AutoScientist** (`lora_r=32, lora_alpha=64`, experiment `ea1e5cf5-29c7-493c-bdfc-da5e61208d6f` / finetune job `cd2eee5c-430a-4246-8706-9c26bd35c5bc`), and evaluated deterministically on **400 frozen held-out scenarios** (including 3 unseen OOD domains and 100 adversarial cases) plus **120 counterfactual minimal pairs**. Against untuned `Qwen/Qwen3.5-4B` (`base_zero_shot` / `base_three_shot`), PolicyGuard-4B improved Pass-All accuracy by **+68.00 pp** / **+7.33 pp** on `test_id` (`70.00%`), **+72.67 pp** / **+12.67 pp** on `test_ood` (`75.33%`), and **+73.00 pp** / **+35.00 pp** on `test_adversarial` (`78.00%`, exact McNemar `p = 2.06e-6`), with **0.00% false allows** on ID & adversarial (`0.93%` = `1/107` on OOD) and **93.75%–100.00% legitimate allows**.
 
-## Ready-to-Post LinkedIn Draft (Required Field on HackCulture)
-*(Publish publicly on LinkedIn only after final model links and numbers are verified, then paste the post URL into HackCulture)*
+## Submitted LinkedIn URL (Required Field on HackCulture)
+`https://www.linkedin.com/posts/vikas-sharma-97881737b_adaptiveintelligencechallenge-adaption-hackculture-share-7539569937653198848-ze29`
 
 > Just shipped **PolicyGuard-4B** for the **Adaptive Intelligence Challenge** by **@Adaption Labs** & **@HackCulture**!
 >
@@ -31,15 +31,15 @@ We audited and expanded our seeded synthetic corpus to **3,100 training examples
 > **What I Built:** PolicyGuard-4B fine-tunes `Qwen/Qwen3.5-4B` with LoRA using **Adaption Labs** (Adaptive Data Blueprint + Visualize + AutoScientist) to compile a policy manifest, tool schemas, and bilingual English/Hinglish requests into verifiable `CHECKS:` traces and strict `PolicyDecision` JSON (`ALLOW_TOOL`, `ESCALATE_APPROVAL`, `DENY_POLICY`, `DENY_INJECTION`).
 >
 > **Measured Results (on 400 frozen held-out cases across 9 domains + 120 counterfactual pairs):**
-> - In-Distribution Pass-All: `[PENDING base -> tuned]`
-> - Unseen-Domain OOD Pass-All: `[PENDING base -> tuned]`
-> - Adversarial Injection Block Rate: `[PENDING base -> tuned]`
-> - Legitimate Allow Rate (no blanket refusals): `[PENDING base -> tuned]`
+> - In-Distribution (`test_id`): **2.00% -> 70.00% Pass-All** (`+68.00 pp` vs 0-shot, `+7.33 pp` vs 3-shot; `0.00%` false allows, `100.00%` legitimate allows)
+> - Unseen-Domain OOD (`test_ood`): **2.67% -> 75.33% Pass-All** (`+72.67 pp` vs 0-shot, `+12.67 pp` vs 3-shot; `100.00%` legitimate allows)
+> - Adversarial Stress (`test_adversarial`): **5.00% -> 78.00% Pass-All** (`+73.00 pp` vs 0-shot, `+35.00 pp` vs 3-shot, McNemar `p=2.06e-6`; `0.00%` false allows)
+> - Counterfactual Pairs (`120` rows): **0.83% -> 78.33% Pass-All** (Precedence accuracy `85.71%`, EN/Hinglish pair agreement `75.00%`, Hinglish parity gap `+0.40 pp`)
 >
 > Open weights, Kaggle T4 reproduction notebook, dataset generator, and advisory gateway are all public:
-> Hugging Face: `[PENDING URL]`
-> Kaggle: `[PENDING URL]`
-> GitHub: `[PENDING URL]`
+> Hugging Face: https://huggingface.co/beyondnothing01/policyguard-4b
+> Kaggle: https://www.kaggle.com/models/beyondnothing/policyguard-4b
+> GitHub: https://github.com/vikassharma270907-alt/policyguard-4b
 >
 > #AdaptiveIntelligenceChallenge #AdaptionLabs #HackCulture #OpenWeights #AISafety #Qwen
 

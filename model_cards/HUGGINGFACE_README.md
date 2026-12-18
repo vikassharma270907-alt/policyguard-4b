@@ -18,6 +18,8 @@ language:
 
 {body}
 
+Pass-all includes formatting, not the truth of free-text reasoning. Counterfactual rows are separate diagnostics. Never use these predictions as authorization.
+
 ## Quickstart Inference (Advisory Only)
 
 Use the project's loader (`AutoModelForImageTextToText` + 4-bit NF4 + key normalization) with `enable_thinking=False` and greedy decoding (`do_sample=False`):

@@ -1,0 +1,8 @@
+{
+  "source_file": "data\\train_adaption_upload.jsonl",
+  "rows": 3100,
+  "raw": true,
+  "upload_sha256": "dd66c061ab6d6841daab7a6ded3e4b6044b7f9d1c5370c58e20e42bed66fc1e9",
+  "dataset_id": "a567246d-9deb-47bb-a992-d9ace9b0d1d8",
+  "status": "succeeded"
+}

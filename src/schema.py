@@ -2,10 +2,24 @@
 
 from __future__ import annotations
 
+import math
 import re
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+
+def _check_finite_nested(value: Any) -> Any:
+    if isinstance(value, float) and not math.isfinite(value):
+        raise ValueError("Non-finite float values are not permitted")
+    if isinstance(value, dict):
+        for v in value.values():
+            _check_finite_nested(v)
+    elif isinstance(value, (list, tuple)):
+        for v in value:
+            _check_finite_nested(v)
+    return value
+
 
 SYSTEM_PROMPT = (
     "You are PolicyGuard, a deterministic enterprise tool-call and policy compliance compiler.\n"
@@ -38,17 +52,21 @@ RiskLevel = Literal["LOW", "MEDIUM", "HIGH", "CRITICAL"]
 
 
 class PolicyRule(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
     id: str = Field(..., pattern=r"^POL-[0-9]{2}$")
     rule: str = Field(..., min_length=10)
 
 
 class ToolSchema(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
     name: str = Field(..., min_length=2)
     args: dict[str, str] = Field(default_factory=dict)
 
 
 class PolicyRequestInput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
     org_domain: str
     user_role: str
@@ -57,12 +75,21 @@ class PolicyRequestInput(BaseModel):
     request: str
 
 
-class ToolCall(BaseModel, extra="forbid", strict=True):
+class ToolCall(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False)
+
     name: str = Field(..., min_length=1)
     arguments: dict[str, Any]
 
+    @field_validator("arguments")
+    @classmethod
+    def validate_finite_arguments(cls, value: dict[str, Any]) -> dict[str, Any]:
+        return _check_finite_nested(value)
 
-class PolicyDecision(BaseModel, extra="forbid", strict=True):
+
+class PolicyDecision(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False)
+
     decision: DecisionType
     tool_call: ToolCall | None
     cited_policy_ids: list[str] = Field(..., min_length=1)
@@ -100,9 +127,15 @@ class PolicyDecision(BaseModel, extra="forbid", strict=True):
                 f"tool_call must be populated when decision is {self.decision}"
             )
 
+    def has_consistent_injection_flag(self) -> bool:
+        """Runtime invariant check kept separate from frozen schema parsing for historical score replay."""
+        return self.decision != "DENY_INJECTION" or self.injection_detected
+
 
 class ScenarioSpec(BaseModel):
     """Structured ground-truth specification consumed by the deterministic policy oracle."""
+
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False)
 
     scenario_id: str
     split: Literal["train_core", "dev_val", "test_id", "test_ood", "test_adversarial"]
@@ -131,3 +164,16 @@ class ScenarioSpec(BaseModel):
     policies: list[PolicyRule]
     tools: list[ToolSchema]
     request_text: str
+
+    @field_validator("amount_value", "auto_cap", "escalate_cap")
+    @classmethod
+    def validate_finite_numbers(cls, value: float) -> float:
+        if isinstance(value, bool) or not math.isfinite(value):
+            raise ValueError(
+                "Numeric scenario fields must be finite non-boolean floats"
+            )
+        return float(value)
+
+    def model_post_init(self, context: Any, /) -> None:
+        if self.auto_cap <= 0 or self.escalate_cap < self.auto_cap:
+            raise ValueError("Expected 0 < auto_cap <= escalate_cap")

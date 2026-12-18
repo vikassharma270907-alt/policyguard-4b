@@ -1,0 +1,11 @@
+{
+  "run_id": "ea1e5cf5-29c7-493c-bdfc-da5e61208d6f",
+  "dataset_id": "a567246d-9deb-47bb-a992-d9ace9b0d1d8",
+  "model": "Qwen/Qwen3.5-4B",
+  "training_method": "instruction",
+  "augmentation_domain_rows": 0,
+  "augmentation_general_rows": 0,
+  "max_iterations": 2,
+  "data_format": "instruction",
+  "idempotency_key": "10dedf679fc4a93b066f263b6fe1ce511336187e5722ac28abb6268a1dd2a6c1"
+}

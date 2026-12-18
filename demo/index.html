@@ -783,6 +783,9 @@
         return out;
       }
 
+      const FORBIDDEN_ROW_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+      const isSafeRowId = (id) => typeof id === "string" && id.length > 0 && !FORBIDDEN_ROW_KEYS.has(id);
+
       function ingestFile(filename, text) {
         const lower = filename.toLowerCase();
         if (lower.endsWith(".jsonl")) {
@@ -791,7 +794,9 @@
           const first = rows[0];
           if (Object.prototype.hasOwnProperty.call(first, "ground_truth") && Array.isArray(first.messages)) {
             for (const row of rows) {
-              state.groundTruth[row.id] = row;
+              if (isSafeRowId(row && row.id)) {
+                state.groundTruth[row.id] = row;
+              }
             }
             state.loadedFiles.add(filename);
             return true;
@@ -803,7 +808,9 @@
               throw new Error(`Could not infer mode/split from prediction file "${filename}". Include mode (base_zero_shot/base_three_shot/tuned) and split (test_id/test_ood/test_adversarial) in filename.`);
             }
             for (const row of rows) {
-              state.preds[mode][row.id] = Object.assign({ _split: split }, row);
+              if (isSafeRowId(row && row.id)) {
+                state.preds[mode][row.id] = Object.assign(Object.create(null), { _split: split }, row);
+              }
             }
             state.loadedFiles.add(filename);
             return true;
@@ -872,22 +879,30 @@
           return;
         }
         let count = 0;
-        const compText = await tryFetchText("../outputs/eval/comparison.json");
+        let evalBase = "../outputs/eval";
+        let compText = await tryFetchText(`${evalBase}/comparison.json`);
+        if (!compText) {
+          const evidenceText = await tryFetchText("../evidence/eval/comparison.json");
+          if (evidenceText) {
+            evalBase = "../evidence/eval";
+            compText = evidenceText;
+          }
+        }
         if (compText) {
           ingestFile("comparison.json", compText);
           count += 1;
         }
         for (const mode of MODES) {
-          const metaText = await tryFetchText(`../outputs/eval/${mode}_metadata.json`);
+          const metaText = await tryFetchText(`${evalBase}/${mode}_metadata.json`);
           if (metaText) { ingestFile(`${mode}_metadata.json`, metaText); count += 1; }
-          const sumText = await tryFetchText(`../outputs/eval/${mode}_summary.json`);
+          const sumText = await tryFetchText(`${evalBase}/${mode}_summary.json`);
           if (sumText) { ingestFile(`${mode}_summary.json`, sumText); count += 1; }
           for (const split of SPLITS) {
             let pName = `${mode}_${split}_preds.jsonl`;
-            let pText = await tryFetchText(`../outputs/eval/${pName}`);
+            let pText = await tryFetchText(`${evalBase}/${pName}`);
             if (!pText) {
               pName = `${mode}_predictions_${split}.jsonl`;
-              pText = await tryFetchText(`../outputs/eval/${pName}`);
+              pText = await tryFetchText(`${evalBase}/${pName}`);
             }
             if (pText) { ingestFile(pName, pText); count += 1; }
           }
@@ -897,9 +912,9 @@
           if (gtText) { ingestFile(`${split}.jsonl`, gtText); count += 1; }
         }
         if (count > 0) {
-          showBanner(`Auto-loaded ${count} file(s) from ../outputs/eval/ and ../data/.`, false);
+          showBanner(`Auto-loaded ${count} file(s) from ${evalBase}/ and ../data/.`, false);
         } else if (!quietIfMissing) {
-          showBanner("No files found at ../outputs/eval/. Run benchmark modes first or select local files manually.", true);
+          showBanner("No files found at ../outputs/eval/ or ../evidence/eval/. Run benchmark modes first or select local files manually.", true);
         }
         render();
       }
@@ -1006,7 +1021,13 @@
           summary.appendChild(el("span", { className: "pill pill-pass", text: `Ground truth: ${gtCount} rows` }));
         }
 
-        const partialModes = MODES.filter((m) => state.metadata[m] && state.metadata[m].partial);
+        const partialModes = MODES.filter(
+          (m) =>
+            (state.metadata[m] && state.metadata[m].partial) ||
+            SPLITS.some(
+              (s) => state.summaries[m] && state.summaries[m][s] && state.summaries[m][s].partial
+            )
+        );
         const warn = $("partialWarning");
         if (partialModes.length) {
           warn.textContent = `Partial benchmark run detected (${partialModes.join(", ")}). Partial outputs are for smoke checking only and must not be cited as release metrics.`;

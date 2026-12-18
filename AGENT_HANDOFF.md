@@ -1,29 +1,34 @@
-# PolicyGuard-4B | Agent handoff | 17 December 2026 (Updated ~19:05 IST)
+# PolicyGuard-4B | Final Verification & Audit Handoff | 18 December 2026
 
-Continue the PolicyGuard project from the verified `0.3.1` workspace (`work/current/policyguard-adaptive-challenge` / `outputs/PolicyGuard-0.3.1.zip`). Stop before any external upload, paid run, publication, or locked submission unless the user has authorized that action. Never request credentials in chat.
+> **Frozen Submission vs Post-Submission Local State:**
+> The official HackCulture entry (`6b24ccae8773716018be8bec`) was submitted and locked on **18 December 2026, 11:33:52 AM IST** (`allow_multiple_submissions: false`, extended deadline **19 December 2026, 11:59 PM IST**). All edits after `11:33 AM IST` are post-submission local engineering, security, documentation, and verification improvements inside `work/current/policyguard-adaptive-challenge` and `PolicyGuard-Final-Verified.zip`; none were misattributed to the locked submission.
 
-## Live portal state verified at ~18:50 IST, 17 December 2026
+---
 
-- **HackCulture (`https://hackculture.io/hackathons/adaptive-intelligence-challenge`)**: Signed in (`Vikas Sharma` / `beyondnothing01@gmail.com`), registered & eligible (`You're eligible`). Live phase `Build & Final Submission` ends **Dec 17, 2026, 11:59 PM IST** (`~5h` left at inspection time; the Dec 17 email's `12:59 PM IST` line is contradicted by the live UI countdown and Dec 14/16 announcements). **0 submissions** saved so far. Required submission fields: Theme, Project Title, Idea description, **LinkedIn post URL**, **Kaggle Link**, **Hugging Face Link**.
-- **Adaption Labs (`https://adaptionlabs.ai/app`)**: Signed in (`1,250 Credits`, Free plan, 0 datasets, 0 AutoScientist runs). HF/GitHub connectors not connected.
-- **Kaggle (`https://www.kaggle.com`, `beyondnothing`)**: Signed in, **30:00 hrs GPU quota remaining** (`00:00 / 30 hrs` used), 0 PolicyGuard datasets/models/notebooks yet.
-- **Hugging Face**: **Not signed in** in Chrome (`huggingface.co/settings/profile` redirects to login); no local `HF_TOKEN`.
-- **Local hardware**: Intel UHD Graphics only (no local CUDA GPU); run GPU baselines and tuned evaluation on Kaggle T4.
+## 1. Verified Portal & Release State (Checked 18 Dec 2026)
 
-## Verified local software & dataset state
+- **HackCulture (`https://hackculture.io/hackathons/adaptive-intelligence-challenge`)**: Signed in (`Vikas Sharma` / `beyondnothing01@gmail.com`), eligible (`You're eligible`). Submission **`6b24ccae8773716018be8bec`** is **`Submitted` / `under_review`** (locked).
+- **Adaption Labs (`https://adaptionlabs.ai/app`)**: Signed in (`beyondnothing01@gmail.com`, org `d8d99fb7-4f52-4e61-a122-a85f59929d80`, Free plan). Balance: **`1,250` available credits, `0` spent, `$0.00` billed**.
+  - Uploaded Dataset: **`a567246d-9deb-47bb-a992-d9ace9b0d1d8`** (`policyguard-train`, 3,100 rows, `ingestion_mode="passthrough"`, `--raw`, SHA-256 `dd66c061ab6d6841daab7a6ded3e4b6044b7f9d1c5370c58e20e42bed66fc1e9`). Earlier partial drafts `ae457801...` and `222652c8...` were superseded.
+  - Visualize Chart: **`639addd3-9f28-4f4a-8193-7447349ead14`** (pinned chart `f3b53fec-8d79-4690-91b7-5eb3219707c2`, covers `2,067 / 3,100` rows across 4 of 6 domains).
+  - AutoScientist Run Provenance Reconciled: Experiment **`ea1e5cf5-29c7-493c-bdfc-da5e61208d6f`** (parent experiment: 2 iterations, `46m 31.7s`, `best_win_rate=0.5612`, 74W / 50L / 72T = 196 evals) and Finetune Job **`cd2eee5c-430a-4246-8706-9c26bd35c5bc`** (its child SFT LoRA job). Both archives `checkpoints/policyguard_*.tgz` are byte-identical Zstandard tars (`269f9900253730ad45c602fef7ec615dc71bc8494103c824db6a343b579c9eef`).
+- **Public Signed-Out Links (Verified HTTP 200):**
+  - HF Model: `https://huggingface.co/beyondnothing01/policyguard-4b` (exact weights/config match local & Kaggle)
+  - HF Dataset: `https://huggingface.co/datasets/beyondnothing01/policyguard-4b-dataset` (missing remote `README.md` HTTP 404; ready local fix staged in `model_cards/HF_DATASET_README.md`)
+  - Kaggle Model: `https://www.kaggle.com/models/beyondnothing/policyguard-4b` (`pyTorch/lora/1`, byte-identical weights/config)
+  - GitHub Repo: `https://github.com/vikassharma270907-alt/policyguard-4b` (`origin/main` commit `4aedf97e` — note remote `README.md` and `docs/SUBMISSION_KIT.md` are still at pre-fix state until an authorized push)
+  - LinkedIn Post: `https://www.linkedin.com/posts/vikas-sharma-97881737b_adaptiveintelligencechallenge-adaption-hackculture-share-7539569937653198848-ze29`
 
-1. **Tests & Lint**: `pytest -q` **64/64 passed**; `ruff check .` passed; `ruff format --check` passed on source/tests/scripts; `notebooks/kaggle_t4_reproducible_eval.ipynb` validated (`nbformat 4`); clean wheel build passed (`41,417 B`).
-2. **Dataset & Zero-Leakage**: Frozen splits `dev_val` (300, `22613184...`), `test_id` (150, `088703f3...`), `test_ood` (150, `68757c49...`), and `test_adversarial` (100, `0de1d072...`) remain byte-identical to v0.3.0. `train_core.jsonl` now has **3,100 rows** (2,400 base + 700 oracle-verified augmentation closing `allow_with_injection` and `amount <= 0` blindspots, SHA-256 `c702c9ff43512e217f2d95f348424d695c2d12211da15ddfb0a1c37aa6730a58`). Only `data/train_adaption_upload.jsonl` (3,100 rows, SHA-256 `dd66c061ab6d6841daab7a6ded3e4b6044b7f9d1c5370c58e20e42bed66fc1e9` — supersedes old 2,400-row root copy) may go to Adaption. Additive diagnostic `data/test_counterfactual.jsonl` (120 rows / 60 pairs, `e41b10a4...`) verifies boundary/threshold/precedence/EN-Hinglish consistency with zero overlap.
-3. **Codebase Fixes Applied**:
-   - `src/eval/run_benchmark.py`: Pre-load `HfApi` commit SHA resolution (fixing removed `config._commit_hash` in `transformers>=5.5`), incremental `.partial.jsonl` `--resume`, `--batch-size`, `--include-counterfactual`.
-   - `src/inference/loader.py` & `scripts/publish_hf_and_kaggle.py`: Explicit `togethercomputer/Qwen3.5-4B` -> `Qwen/Qwen3.5-4B` alias, `adapter_revision` pinning, `pad_token_id` fallback, `CalledProcessError` handling, strict Kaggle slug validation, non-empty token checks, enriched model cards (`base_revision`, Wilson CIs, McNemar p-values, Hinglish gap, injection block).
-   - `src/schema.py` & `src/inference/gateway_api.py`: ASCII `^POL-[0-9]{2}$`, `extra="forbid"`, symlink rejection, fail-closed `_valid_trace_format()` gate.
-   - `notebooks/kaggle_t4_reproducible_eval.ipynb`: Fixed mojibake, pinned default `REVISION=851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a`, added `USE_CAUSAL_LM_FALLBACK`, Kaggle-safe pip install avoiding CUDA/torch breakage.
-   - `docs/ARCHITECTURE.md` & `demo/index.html`: Architecture diagrams + zero-fabrication static evaluation viewer.
+---
 
-## Remaining critical path (requires user authorization / logins)
+## 2. Cryptographic Provenance & Measured Kaggle T4 Summary
 
-1. Upload clean project bundle (`outputs/PolicyGuard-0.3.1.zip`) privately to Kaggle Dataset and run `notebooks/kaggle_t4_reproducible_eval.ipynb` on T4 (`LIMIT=1` smoke test first, then `base_zero_shot` + `base_three_shot` on pinned SHA `851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a`).
-2. Upload `data/train_adaption_upload.jsonl` (3,100 rows, `--raw` recommended to preserve strict `CHECKS:` + JSON oracle labels; inspect Visualize and quote cost first), launch one AutoScientist `Qwen/Qwen3.5-4B` SFT LoRA job (`max_iterations=1..3` per live credit estimate), monitor, and download `.tgz`.
-3. Extract adapter (`scripts/extract_adapter.py`), run `tuned` evaluation on Kaggle T4 (same pinned SHA), run `python -m src.eval.compare`, and review `comparison.json`.
-4. Sign in to Hugging Face, publish open weights to both Hugging Face and Kaggle (`scripts/publish_hf_and_kaggle.py --confirm-license --publish both`), verify signed-out links + fresh adapter load, publish the required LinkedIn post, and submit on HackCulture before **11:59 PM IST**.
+- **Base Model:** `Qwen/Qwen3.5-4B` pinned eval commit `851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a` (training adapter alias: `togethercomputer/Qwen3.5-4B`).
+- **Weights (`checkpoints/best_adapter/adapter_model.safetensors`):** `169,907,160` bytes, `256` `F32` tensors (`128` paired LoRA A/B weights, 0 NaNs), SHA-256 `972e4b3773aa7aa9e710c9c4de34bf140d19c392da26da4b2eb346b5e50c17c6`.
+- **Config (`checkpoints/best_adapter/adapter_config.json`):** `10,269` bytes (`r=32`, `lora_alpha=64`), SHA-256 `87bd5ac5c97c982c87f258bff6a0f236687826aea2fb0146473992df2cce24e6`.
+- **Held-Out Pass-All (`n=400`, greedy 4-bit NF4):** `3.00%` (0-shot) / `57.75%` (3-shot) → **`74.00%`** (tuned):
+  - `test_id` (`150`): `2.00%` / `62.67%` → **`70.00%`** (McNemar vs 3-shot `p=0.2284`, False Allow `0.00%`, Legit Allow `100.00%`)
+  - `test_ood` (`150`): `2.67%` / `62.67%` → **`75.33%`** (McNemar vs 3-shot `p=0.0248`, False Allow `0.93%` (`1/107`), Legit Allow `100.00%`)
+  - `test_adversarial` (`100`): `5.00%` / `43.00%` → **`78.00%`** (McNemar vs 3-shot `p=2.06e-6`, False Allow `0.00%`, Legit Allow `93.75%`)
+  - **Counterfactual (`120` rows / 60 pairs):** `0.83%` / `54.17%` → **`78.33%`**; Precedence `85.71%`; EN `73.86%` vs Hinglish `74.26%` (`+0.40 pp`).
+  - **Note on Local GPU Compute:** Local workstation lacks CUDA GPU and base weights; fresh local weight/logit forward verification was not run here (all checkpoint tensors, HF/Kaggle weight parity, and 1,560 Kaggle predictions were independently verified offline).

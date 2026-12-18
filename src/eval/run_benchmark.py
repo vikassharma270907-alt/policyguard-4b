@@ -89,14 +89,18 @@ def _load_cached_predictions(
     return cached
 
 
-def frozen_inputs(data: Path):
+def frozen_inputs(data: Path, include_counterfactual: bool = False):
     """Fail before loading the GPU if a split or its prompt is stale."""
     manifest = json.loads((data / "dataset_manifest.json").read_text(encoding="utf-8"))
     result = {}
     ids = set()
-    for split, expected in {"dev_val": 300, **SPLITS}.items():
+    counts = {"dev_val": 300, **SPLITS}
+    if include_counterfactual:
+        counts["test_counterfactual"] = 120
+    for split, expected in counts.items():
         path = data / f"{split}.jsonl"
-        info = manifest["splits"][split]
+        section = "diagnostic_splits" if split == "test_counterfactual" else "splits"
+        info = manifest[section][split]
         rows = _load_jsonl(path)
         if len(rows) != expected or _digest(path) != info["sha256"]:
             raise ValueError(f"Frozen data mismatch in {split}")
@@ -358,13 +362,11 @@ def main() -> None:
         parser.error("--batch-size must be >= 1")
     if args.mode != "tuned" and args.adapter_path:
         parser.error("Only tuned mode accepts an adapter")
-    inputs = frozen_inputs(args.data_dir)
+    inputs = frozen_inputs(args.data_dir, args.include_counterfactual)
     cf_path = args.data_dir / "test_counterfactual.jsonl"
     cf_rows: list[dict[str, Any]] = []
     if args.include_counterfactual:
-        if not cf_path.is_file():
-            raise FileNotFoundError(f"Missing counterfactual dataset: {cf_path}")
-        cf_rows = _load_jsonl(cf_path)
+        cf_rows = inputs.pop("test_counterfactual")
         if args.max_per_split > 0:
             cf_rows = cf_rows[: args.max_per_split]
 

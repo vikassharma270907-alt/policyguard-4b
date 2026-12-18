@@ -1,5 +1,7 @@
 # PolicyGuard-4B Requirements Traceability Matrix
 
+> **Historical Pre-Submission Snapshot (17 December 2026):** Rows below reflect the pre-submission planning checklist created before the **18 Dec 2026 11:33:52 AM IST** locked HackCulture submission (`6b24ccae8773716018be8bec`) and the extended Dec 19 cutoff. See [../HACKATHON_COMPLIANCE.md](../HACKATHON_COMPLIANCE.md) for the verified post-submission compliance matrix.
+
 Verified against live HackCulture portal (`https://hackculture.io/hackathons/adaptive-intelligence-challenge`, `https://hackculture.io/my-events/manage/6b17d8ea54cc1d32bce93b8e?tab=submissions`), official blog (`https://hackculture.io/blog/build-your-own-ai-model-adaptive-intelligence-challenge`), and Adaption Labs SDK/docs (`adaption==0.21.0`, `https://docs.adaptionlabs.ai/`) on **2026-12-17**.
 
 | Requirement | Official Source | Current Implementation | Gap / Action in v0.4.0 | Priority (Internal) | Responsible Role | Est. Time | Verification Method | Status |

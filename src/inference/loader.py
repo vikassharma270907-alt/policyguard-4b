@@ -27,18 +27,51 @@ def _canonical_model_slug(model_id_or_path: str) -> str:
     return PurePosixPath(norm).name.lower()
 
 
+def _is_local_or_cache_path(model_id_or_path: str) -> bool:
+    norm = model_id_or_path.strip()
+    return (
+        norm.startswith(("/", "./", "../", ".\\", "~"))
+        or "\\" in norm
+        or (len(norm) >= 2 and norm[1] == ":" and norm[0].isalpha())
+        or "models--" in norm
+    )
+
+
+def _allowed_model_ids(requested_base: str) -> set[str]:
+    allowed = {requested_base}
+    allowed.update(BASE_MODEL_ALIASES.get(requested_base, ()))
+    for canonical, aliases in BASE_MODEL_ALIASES.items():
+        if requested_base == canonical or requested_base in aliases:
+            allowed.add(canonical)
+            allowed.update(aliases)
+    return allowed
+
+
 def _is_compatible_base_model(adapter_base: str | None, requested_base: str) -> bool:
-    if not adapter_base:
+    if not adapter_base or not adapter_base.strip():
+        return False
+    cleaned_adapter = adapter_base.strip()
+    cleaned_requested = requested_base.strip()
+    allowed = _allowed_model_ids(cleaned_requested)
+    req_slug = _canonical_model_slug(cleaned_requested)
+    if _is_local_or_cache_path(cleaned_requested):
+        for canonical, aliases in BASE_MODEL_ALIASES.items():
+            if _canonical_model_slug(canonical) == req_slug:
+                allowed.add(canonical)
+                allowed.update(aliases)
+    allowed_lower = {a.lower() for a in allowed}
+    if cleaned_adapter.lower() in allowed_lower:
         return True
-    if adapter_base == requested_base:
-        return True
-    if adapter_base in BASE_MODEL_ALIASES.get(requested_base, ()):
-        return True
-    if requested_base in BASE_MODEL_ALIASES.get(adapter_base, ()):
-        return True
-    adapter_slug = _canonical_model_slug(adapter_base)
-    requested_slug = _canonical_model_slug(requested_base)
-    return bool(adapter_slug and adapter_slug == requested_slug)
+    # Remote Hub repo IDs must match an explicit allowlisted ID; only local/cache paths fall back to slug/cache checks.
+    if not _is_local_or_cache_path(cleaned_adapter):
+        return False
+    # Inspect HF cache `models--org--name` directory names when present so foreign owners cannot spoof local slugs.
+    for part in PurePosixPath(cleaned_adapter.replace("\\", "/")).parts:
+        if part.startswith("models--") and part.count("--") >= 2:
+            repo_id = part[len("models--") :].replace("--", "/", 1)
+            return repo_id.lower() in allowed_lower
+    adapter_slug = _canonical_model_slug(cleaned_adapter)
+    return bool(adapter_slug and adapter_slug == req_slug)
 
 
 def _resolve_pad_token_id(tokenizer: Any) -> int | None:
@@ -154,7 +187,9 @@ def load_policyguard_model(
     )
 
     # Adapter-only exports may omit tokenizer files. Use one template in all benchmark modes.
-    tokenizer = AutoTokenizer.from_pretrained(base_model_id, revision=revision)
+    tokenizer = AutoTokenizer.from_pretrained(
+        base_model_id, revision=revision, trust_remote_code=False
+    )
 
     model_cls = (
         AutoModelForCausalLM if use_causal_lm_fallback else AutoModelForImageTextToText
@@ -165,6 +200,8 @@ def load_policyguard_model(
         revision=revision,
         device_map="auto",
         dtype=torch.float16 if load_in_4bit else torch.bfloat16,
+        trust_remote_code=False,
+        use_safetensors=True,
     )
 
     if not adapter_id_or_path:
@@ -177,17 +214,29 @@ def load_policyguard_model(
     from peft import PeftConfig, get_peft_model, set_peft_model_state_dict  # type: ignore
     from safetensors.torch import load_file  # type: ignore
 
-    local_dir = (
-        Path(adapter_id_or_path)
-        if Path(adapter_id_or_path).exists()
-        else Path(
+    adapter_path = Path(adapter_id_or_path)
+    if adapter_path.is_symlink():
+        raise ValueError("Unsafe symlink adapter path")
+    if adapter_path.exists():
+        if not adapter_path.is_dir():
+            raise ValueError("Adapter path must be a directory")
+        local_dir = adapter_path
+    elif _is_local_or_cache_path(adapter_id_or_path):
+        raise FileNotFoundError(
+            f"Missing local adapter directory: {adapter_id_or_path}"
+        )
+    else:
+        local_dir = Path(
             snapshot_download(
                 adapter_id_or_path,
                 revision=adapter_revision,
                 allow_patterns=["adapter_config.json", "adapter_model.safetensors"],
             )
         )
-    )
+    for req_name in ("adapter_config.json", "adapter_model.safetensors"):
+        req_file = local_dir / req_name
+        if req_file.is_symlink() or not req_file.is_file():
+            raise ValueError(f"Missing or unsafe adapter file: {req_name}")
     peft_cfg = PeftConfig.from_pretrained(str(local_dir))
     if peft_cfg.peft_type != "LORA":
         raise ValueError("Expected a LoRA adapter")
