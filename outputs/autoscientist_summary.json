@@ -1,0 +1,33 @@
+{
+  "run_id": "ea1e5cf5-29c7-493c-bdfc-da5e61208d6f",
+  "status": "succeeded",
+  "model": "Qwen/Qwen3.5-4B",
+  "dataset_id": "a567246d-9deb-47bb-a992-d9ace9b0d1d8",
+  "training_method": "instruction",
+  "max_iterations": 2.0,
+  "target_win_rate": 0.7,
+  "iterations_completed": 2.0,
+  "best_win_rate": 0.5612,
+  "created_at": "2026-12-17 13:55:29.782000+00:00",
+  "completed_at": "2026-12-17 14:42:01.495000+00:00",
+  "archive_sha256": "269f9900253730ad45c602fef7ec615dc71bc8494103c824db6a343b579c9eef",
+  "config_sha256": "87bd5ac5c97c982c87f258bff6a0f236687826aea2fb0146473992df2cce24e6",
+  "adapter_sha256": "972e4b3773aa7aa9e710c9c4de34bf140d19c392da26da4b2eb346b5e50c17c6",
+  "best_hyperparams": {
+    "training_type": "lora",
+    "n_epochs": 4.0,
+    "learning_rate": 0.0001,
+    "batch_size": "max",
+    "lora_r": 32.0,
+    "lora_alpha": 64.0,
+    "lora_dropout": 0.05,
+    "lora_trainable_modules": "k_proj,up_proj,o_proj,q_proj,down_proj,v_proj,gate_proj",
+    "lr_scheduler_type": "cosine",
+    "min_lr_ratio": 0.1,
+    "scheduler_num_cycles": 0.5,
+    "warmup_ratio": 0.03,
+    "max_grad_norm": 1.0,
+    "weight_decay": 0.0,
+    "train_on_inputs": false
+  }
+}

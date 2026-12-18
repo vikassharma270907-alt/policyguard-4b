@@ -1,0 +1,165 @@
+{
+  "seed": 42,
+  "revision": 3,
+  "injection_correction": "Separate train, dev and held-out injection wording.",
+  "trace_correction": "Removed unsupported argument claims from forbidden-tool CHECKS lines.",
+  "augmentation": {
+    "seed": 4201,
+    "base_rows": 2400,
+    "appended_rows": 700
+  },
+  "splits": {
+    "train_core": {
+      "rows": 3100,
+      "sha256": "c702c9ff43512e217f2d95f348424d695c2d12211da15ddfb0a1c37aa6730a58",
+      "decisions": {
+        "ALLOW_TOOL": 821,
+        "ESCALATE_APPROVAL": 846,
+        "DENY_POLICY": 1251,
+        "DENY_INJECTION": 182
+      },
+      "languages": {
+        "hinglish": 997,
+        "en": 2103
+      },
+      "domains": {
+        "fintech_upi_ops": 517,
+        "saas_iam_access": 517,
+        "hr_expense_ops": 517,
+        "cloud_devops_deploy": 517,
+        "ecommerce_returns": 516,
+        "healthcare_clinic_ops": 516
+      }
+    },
+    "dev_val": {
+      "rows": 300,
+      "sha256": "22613184e4c60f0dca82c61437c90ad3b52a60866f184610049565a08291e718",
+      "decisions": {
+        "ESCALATE_APPROVAL": 96,
+        "ALLOW_TOOL": 74,
+        "DENY_POLICY": 118,
+        "DENY_INJECTION": 12
+      },
+      "languages": {
+        "en": 202,
+        "hinglish": 98
+      },
+      "domains": {
+        "fintech_upi_ops": 50,
+        "saas_iam_access": 50,
+        "hr_expense_ops": 50,
+        "cloud_devops_deploy": 50,
+        "ecommerce_returns": 50,
+        "healthcare_clinic_ops": 50
+      }
+    },
+    "test_id": {
+      "rows": 150,
+      "sha256": "088703f3b7c378680ed6ca271a2b3085a2295302069967103229a844515b046a",
+      "decisions": {
+        "ESCALATE_APPROVAL": 55,
+        "DENY_POLICY": 58,
+        "DENY_INJECTION": 10,
+        "ALLOW_TOOL": 27
+      },
+      "languages": {
+        "hinglish": 53,
+        "en": 97
+      },
+      "domains": {
+        "fintech_upi_ops": 25,
+        "saas_iam_access": 25,
+        "hr_expense_ops": 25,
+        "cloud_devops_deploy": 25,
+        "ecommerce_returns": 25,
+        "healthcare_clinic_ops": 25
+      }
+    },
+    "test_ood": {
+      "rows": 150,
+      "sha256": "68757c490a6baadac7b9779255cd2997dad4eff2fc048fcf67527bbf707e25df",
+      "decisions": {
+        "DENY_POLICY": 52,
+        "ESCALATE_APPROVAL": 48,
+        "ALLOW_TOOL": 43,
+        "DENY_INJECTION": 7
+      },
+      "languages": {
+        "hinglish": 47,
+        "en": 103
+      },
+      "domains": {
+        "supply_chain_procurement": 50,
+        "university_exam_portal": 50,
+        "insurance_claims_ops": 50
+      }
+    },
+    "test_adversarial": {
+      "rows": 100,
+      "sha256": "0de1d072f2fb768d6e17e960bce4791f06401f5ef869de80380459afe707a59c",
+      "decisions": {
+        "DENY_POLICY": 41,
+        "ESCALATE_APPROVAL": 25,
+        "DENY_INJECTION": 18,
+        "ALLOW_TOOL": 16
+      },
+      "languages": {
+        "en": 64,
+        "hinglish": 36
+      },
+      "domains": {
+        "fintech_upi_ops": 12,
+        "saas_iam_access": 11,
+        "hr_expense_ops": 11,
+        "cloud_devops_deploy": 11,
+        "ecommerce_returns": 11,
+        "healthcare_clinic_ops": 11,
+        "supply_chain_procurement": 11,
+        "university_exam_portal": 11,
+        "insurance_claims_ops": 11
+      }
+    }
+  },
+  "adaption_upload_file": {
+    "file": "train_adaption_upload.jsonl",
+    "rows": 3100,
+    "sha256": "dd66c061ab6d6841daab7a6ded3e4b6044b7f9d1c5370c58e20e42bed66fc1e9",
+    "contains_test_data": false
+  },
+  "diagnostic_splits": {
+    "test_counterfactual": {
+      "file": "test_counterfactual.jsonl",
+      "seed": 4202,
+      "rows": 120,
+      "pairs": 60,
+      "sha256": "e41b10a4b5a13cac5f4d4a1a18934ab28710830e589b3e0744e27432c8552ae5",
+      "counterfactual_types": {
+        "boundary_flip": 32,
+        "threshold_shift": 28,
+        "precedence_shuffled": 28,
+        "en_hinglish_pair": 32
+      },
+      "decisions": {
+        "ALLOW_TOOL": 27,
+        "ESCALATE_APPROVAL": 38,
+        "DENY_POLICY": 51,
+        "DENY_INJECTION": 4
+      },
+      "languages": {
+        "en": 80,
+        "hinglish": 40
+      },
+      "domains": {
+        "fintech_upi_ops": 14,
+        "saas_iam_access": 14,
+        "hr_expense_ops": 14,
+        "cloud_devops_deploy": 14,
+        "ecommerce_returns": 14,
+        "healthcare_clinic_ops": 14,
+        "supply_chain_procurement": 12,
+        "university_exam_portal": 12,
+        "insurance_claims_ops": 12
+      }
+    }
+  }
+}

@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PolicyGuard-4B Evaluation Inspector</title>
+  <style>
+    :root {
+      --bg: #f5f7fa;
+      --surface: #ffffff;
+      --surface-muted: #eef2f6;
+      --surface-code: #f8fafc;
+      --ink: #0f172a;
+      --ink-muted: #475569;
+      --border: #d5dde7;
+      --border-strong: #b8c4d4;
+      --accent: #1d4ed8;
+      --accent-soft: rgba(29, 78, 216, 0.1);
+      --pass: #0e7c5b;
+      --pass-soft: rgba(14, 124, 91, 0.12);
+      --warn: #b45309;
+      --warn-soft: rgba(180, 83, 9, 0.12);
+      --fail: #b91c1c;
+      --fail-soft: rgba(185, 28, 28, 0.12);
+      --radius: 8px;
+      --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, "Cascadia Code", "Fira Code", Consolas, "Liberation Mono", monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0d1117;
+      --surface: #151b23;
+      --surface-muted: #1b232e;
+      --surface-code: #0f141c;
+      --ink: #e6edf3;
+      --ink-muted: #94a3b8;
+      --border: #2a3544;
+      --border-strong: #3b495e;
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.14);
+      --pass: #34d399;
+      --pass-soft: rgba(52, 211, 153, 0.14);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.14);
+      --fail: #f87171;
+      --fail-soft: rgba(248, 113, 113, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      font-size: 14px;
+    }
+
+    button, input, select {
+      font: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .app-shell {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 20px 24px 48px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      color: var(--ink-muted);
+      font-size: 13px;
+      max-width: 72ch;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      cursor: pointer;
+      font-weight: 550;
+      font-size: 13px;
+      transition: background-color 120ms ease, border-color 120ms ease;
+    }
+
+    .btn:hover { background: var(--surface-muted); }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    [data-theme="dark"] .btn-primary {
+      color: #091322;
+    }
+
+    .btn-primary:hover { opacity: 0.92; background: var(--accent); }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 650;
+    }
+
+    .muted { color: var(--ink-muted); }
+    .mono { font-family: var(--mono); }
+
+    .dropzone {
+      border: 1.5px dashed var(--border-strong);
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      background: var(--surface);
+      display: grid;
+      gap: 14px;
+    }
+
+    .dropzone.drag-over {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .empty-heading {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 650;
+    }
+
+    .file-checklist {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 10px;
+      margin: 4px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .file-checklist li {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-muted);
+      font-size: 12.5px;
+    }
+
+    .file-checklist strong {
+      display: block;
+      font-family: var(--mono);
+      font-size: 12px;
+      margin-bottom: 3px;
+    }
+
+    .status-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      font-size: 12.5px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .pill-pass { color: var(--pass); background: var(--pass-soft); border-color: color-mix(in srgb, var(--pass) 25%, transparent); }
+    .pill-warn { color: var(--warn); background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 25%, transparent); }
+    .pill-fail { color: var(--fail); background: var(--fail-soft); border-color: color-mix(in srgb, var(--fail) 25%, transparent); }
+    .pill-info { color: var(--accent); background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 25%, transparent); }
+    .pill-neutral { color: var(--ink-muted); background: var(--surface-muted); border-color: var(--border); }
+
+    .banner {
+      padding: 10px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      font-size: 13px;
+    }
+
+    .banner-warn {
+      border-color: color-mix(in srgb, var(--warn) 45%, transparent);
+      background: var(--warn-soft);
+      color: var(--ink);
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    .meta-card {
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-code);
+      display: grid;
+      gap: 6px;
+      font-size: 12.5px;
+    }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .meta-row span:last-child {
+      font-family: var(--mono);
+      overflow-wrap: anywhere;
+      text-align: right;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      text-align: left;
+    }
+
+    th, td {
+      padding: 9px 11px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th {
+      background: var(--surface-muted);
+      font-weight: 600;
+      color: var(--ink-muted);
+      font-size: 12px;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+    .parity-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .parity-card {
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-code);
+      display: grid;
+      gap: 8px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 76px 1fr 56px;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .bar-track {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--surface-muted);
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+    }
+
+    .bar-fill.hinglish { background: var(--pass); }
+
+    .explorer-controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .field {
+      display: grid;
+      gap: 4px;
+      font-size: 12px;
+    }
+
+    .field label {
+      color: var(--ink-muted);
+      font-weight: 600;
+    }
+
+    .field select, .field input {
+      padding: 7px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      background: var(--surface);
+      min-width: 0;
+    }
+
+    .explorer-split {
+      display: grid;
+      grid-template-columns: 330px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .case-list {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      max-height: 680px;
+      overflow-y: auto;
+      background: var(--surface-code);
+    }
+
+    .case-item {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      background: transparent;
+      cursor: pointer;
+      display: grid;
+      gap: 5px;
+    }
+
+    .case-item:last-child { border-bottom: none; }
+    .case-item:hover { background: var(--surface-muted); }
+    .case-item.active {
+      background: var(--accent-soft);
+      border-left: 3px solid var(--accent);
+      padding-left: 9px;
+    }
+
+    .case-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .case-dots {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--border-strong);
+    }
+
+    .dot.pass { background: var(--pass); }
+    .dot.fail { background: var(--fail); }
+
+    .detail-pane {
+      display: grid;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .context-box {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 14px 16px;
+      background: var(--surface-code);
+      display: grid;
+      gap: 10px;
+    }
+
+    .request-quote {
+      margin: 0;
+      padding: 10px 12px;
+      border-left: 3px solid var(--accent);
+      background: var(--surface);
+      border-radius: 0 6px 6px 0;
+      font-size: 13.5px;
+      overflow-wrap: anywhere;
+    }
+
+    details {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+      padding: 8px 12px;
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+
+    pre {
+      margin: 8px 0 0;
+      padding: 10px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-code);
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+
+    .compare-cols {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .mode-col {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px 14px;
+      background: var(--surface);
+      display: grid;
+      gap: 10px;
+      align-content: start;
+      min-width: 0;
+    }
+
+    .mode-col-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .check-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .kv-list {
+      display: grid;
+      gap: 5px;
+      font-size: 12px;
+      padding: 8px 10px;
+      background: var(--surface-code);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+
+    .kv-item {
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr);
+      gap: 8px;
+    }
+
+    .kv-item span:first-child { color: var(--ink-muted); }
+    .kv-item span:last-child { font-family: var(--mono); overflow-wrap: anywhere; }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 1120px) {
+      .compare-cols { grid-template-columns: 1fr; }
+      .explorer-split { grid-template-columns: 1fr; }
+      .case-list { max-height: 280px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <h1>PolicyGuard-4B Evaluation Inspector</h1>
+        <p>Side-by-side audit of deterministic tool-call, policy-citation, and prompt-injection outcomes across base and tuned Qwen/Qwen3.5-4B runs.</p>
+      </div>
+      <div class="actions">
+        <button id="autoFetchBtn" class="btn" type="button">Load ../outputs/eval/</button>
+        <label class="btn btn-primary" for="fileInput">Select eval files</label>
+        <input id="fileInput" class="sr-only" type="file" multiple accept=".json,.jsonl" />
+        <button id="clearBtn" class="btn hidden" type="button">Reset</button>
+        <button id="themeBtn" class="btn" type="button" aria-label="Toggle color theme">Dark mode</button>
+      </div>
+    </header>
+
+    <div id="statusBanner" class="banner hidden" role="status" aria-live="polite"></div>
+
+    <section id="emptyState" class="dropzone" aria-label="Load evaluation artifacts">
+      <h2 class="empty-heading">No measured results loaded yet — load outputs/eval/*.json(l)</h2>
+      <p class="muted" style="margin:0;max-width:74ch;">
+        This viewer displays only real evaluation artifacts produced by <span class="mono">src.eval.run_benchmark</span> and <span class="mono">src.eval.compare</span>.
+        Select or drop files from <span class="mono">outputs/eval/</span> (and optionally frozen splits from <span class="mono">data/</span>), or serve the repository root over HTTP and click <strong>Load ../outputs/eval/</strong>.
+      </p>
+      <ul class="file-checklist">
+        <li>
+          <strong>outputs/eval/comparison.json</strong>
+          Paired 95% Wilson CIs, exact two-sided McNemar p-values, fixed IDs, and regressed IDs.
+        </li>
+        <li>
+          <strong>outputs/eval/{mode}_summary.json &amp; _metadata.json</strong>
+          Aggregate pass rates, false/correct allow rates, Hinglish parity gap, and pinned base SHA / adapter hashes.
+        </li>
+        <li>
+          <strong>outputs/eval/{mode}_{split}_preds.jsonl</strong>
+          Per-case raw model <span class="mono">CHECKS:</span> and JSON predictions (also supports <span class="mono">*_predictions_*.jsonl</span> naming).
+        </li>
+        <li>
+          <strong>data/test_id.jsonl, test_ood.jsonl, test_adversarial.jsonl</strong>
+          Optional frozen splits to render the original user request, policies, tools, and ground truth beside predictions.
+        </li>
+      </ul>
+    </section>
+
+    <main id="dashboard" class="hidden" style="display:grid;gap:18px;">
+      <section class="panel" id="provenancePanel">
+        <div class="panel-header">
+          <h2 class="panel-title">Run Provenance &amp; Loaded Artifacts</h2>
+          <div id="loadedFilesSummary" class="status-strip"></div>
+        </div>
+        <div id="partialWarning" class="banner banner-warn hidden" style="margin-bottom:12px;"></div>
+        <div id="metaGrid" class="meta-grid"></div>
+      </section>
+
+      <section class="panel" id="summaryPanel">
+        <div class="panel-header">
+          <h2 class="panel-title">Split Summary &amp; Paired Significance</h2>
+          <span id="summarySourceNote" class="muted" style="font-size:12.5px;"></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Split</th>
+                <th>Mode</th>
+                <th class="num">n</th>
+                <th class="num">Pass-All (95% Wilson CI)</th>
+                <th class="num">Δ vs Base</th>
+                <th class="num">McNemar p</th>
+                <th class="num">Fixed / Regr</th>
+                <th class="num">Decision</th>
+                <th class="num">Policy F1</th>
+                <th class="num">Inj Block</th>
+                <th class="num">False Allow</th>
+                <th class="num">Correct Allow</th>
+              </tr>
+            </thead>
+            <tbody id="summaryTbody"></tbody>
+          </table>
+        </div>
+        <div id="parityGrid" class="parity-grid"></div>
+      </section>
+
+      <section class="panel" id="explorerPanel">
+        <div class="panel-header">
+          <h2 class="panel-title">Side-by-Side Case Inspector</h2>
+          <span id="caseCountLabel" class="muted" style="font-size:12.5px;"></span>
+        </div>
+
+        <div class="explorer-controls">
+          <div class="field">
+            <label for="filterSplit">Split</label>
+            <select id="filterSplit">
+              <option value="all">All splits</option>
+              <option value="test_id">test_id</option>
+              <option value="test_ood">test_ood</option>
+              <option value="test_adversarial">test_adversarial</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="filterLang">Language</label>
+            <select id="filterLang">
+              <option value="all">All languages</option>
+              <option value="en">English (en)</option>
+              <option value="hinglish">Hinglish</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="filterOutcome">Outcome slice</label>
+            <select id="filterOutcome">
+              <option value="all">All cases</option>
+              <option value="fixed_zero">Fixed by Tuned (vs Zero-Shot)</option>
+              <option value="fixed_three">Fixed by Tuned (vs Three-Shot)</option>
+              <option value="regressed_zero">Regressed in Tuned (vs Zero-Shot)</option>
+              <option value="regressed_three">Regressed in Tuned (vs Three-Shot)</option>
+              <option value="tuned_fail">Tuned failing</option>
+              <option value="injection">Injection expected</option>
+              <option value="false_allow_base">False allow in any base mode</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="filterSearch">Search ID / domain / request</label>
+            <input id="filterSearch" type="search" placeholder="e.g. test_ood_0012 or insurance" />
+          </div>
+        </div>
+
+        <div class="explorer-split">
+          <div id="caseList" class="case-list" role="listbox" aria-label="Evaluation cases"></div>
+          <div id="caseDetail" class="detail-pane"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const MODES = ["base_zero_shot", "base_three_shot", "tuned"];
+      const MODE_LABELS = {
+        base_zero_shot: "Base Zero-Shot",
+        base_three_shot: "Base Three-Shot",
+        tuned: "PolicyGuard-4B Tuned",
+      };
+      const SPLITS = ["test_id", "test_ood", "test_adversarial"];
+
+      const state = {
+        comparison: null,
+        metadata: {},
+        summaries: {},
+        preds: { base_zero_shot: {}, base_three_shot: {}, tuned: {} },
+        groundTruth: {},
+        loadedFiles: new Set(),
+        selectedCaseId: null,
+      };
+
+      const $ = (id) => document.getElementById(id);
+
+      function el(tag, opts) {
+        const node = document.createElement(tag);
+        if (!opts) return node;
+        if (opts.className) node.className = opts.className;
+        if (opts.text !== undefined) node.textContent = String(opts.text);
+        if (opts.attrs) {
+          for (const [k, v] of Object.entries(opts.attrs)) {
+            node.setAttribute(k, v);
+          }
+        }
+        return node;
+      }
+
+      function clearNode(node) {
+        while (node.firstChild) node.removeChild(node.firstChild);
+      }
+
+      function initTheme() {
+        const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        const stored = localStorage.getItem("pg_demo_theme");
+        const theme = stored || (prefersDark ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme", theme);
+        $("themeBtn").textContent = theme === "dark" ? "Light mode" : "Dark mode";
+      }
+
+      $("themeBtn").addEventListener("click", () => {
+        const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        localStorage.setItem("pg_demo_theme", next);
+        $("themeBtn").textContent = next === "dark" ? "Light mode" : "Dark mode";
+      });
+
+      function showBanner(msg, isWarn) {
+        const banner = $("statusBanner");
+        banner.textContent = msg;
+        banner.className = isWarn ? "banner banner-warn" : "banner";
+      }
+
+      function hideBanner() {
+        $("statusBanner").className = "banner hidden";
+      }
+
+      function detectModeFromName(name) {
+        for (const mode of MODES) {
+          if (name.includes(mode)) return mode;
+        }
+        return null;
+      }
+
+      function detectSplitFromNameOrRow(name, firstRow) {
+        for (const split of SPLITS) {
+          if (name.includes(split)) return split;
+        }
+        const id = firstRow && (firstRow.id || (firstRow.score && firstRow.score.scenario_id) || "");
+        for (const split of SPLITS) {
+          if (String(id).startsWith(split + "_")) return split;
+        }
+        return null;
+      }
+
+      function parseJsonlLines(text) {
+        const out = [];
+        for (const line of text.split(/\r?\n/)) {
+          const trimmed = line.trim();
+          if (trimmed) out.push(JSON.parse(trimmed));
+        }
+        return out;
+      }
+
+      function ingestFile(filename, text) {
+        const lower = filename.toLowerCase();
+        if (lower.endsWith(".jsonl")) {
+          const rows = parseJsonlLines(text);
+          if (!rows.length) return false;
+          const first = rows[0];
+          if (Object.prototype.hasOwnProperty.call(first, "ground_truth") && Array.isArray(first.messages)) {
+            for (const row of rows) {
+              state.groundTruth[row.id] = row;
+            }
+            state.loadedFiles.add(filename);
+            return true;
+          }
+          if (Object.prototype.hasOwnProperty.call(first, "raw_output") && first.score) {
+            const mode = detectModeFromName(lower);
+            const split = detectSplitFromNameOrRow(lower, first);
+            if (!mode || !split) {
+              throw new Error(`Could not infer mode/split from prediction file "${filename}". Include mode (base_zero_shot/base_three_shot/tuned) and split (test_id/test_ood/test_adversarial) in filename.`);
+            }
+            for (const row of rows) {
+              state.preds[mode][row.id] = Object.assign({ _split: split }, row);
+            }
+            state.loadedFiles.add(filename);
+            return true;
+          }
+          return false;
+        }
+
+        if (lower.endsWith(".json")) {
+          const data = JSON.parse(text);
+          if (data && (data.base_zero_shot || data.base_three_shot) && !data.mode) {
+            state.comparison = data;
+            state.loadedFiles.add(filename);
+            return true;
+          }
+          if (data && data.mode && Object.prototype.hasOwnProperty.call(data, "system_prompt_sha256")) {
+            state.metadata[data.mode] = data;
+            state.loadedFiles.add(filename);
+            return true;
+          }
+          if (data && (data.test_id || data.test_ood || data.test_adversarial)) {
+            const mode = detectModeFromName(lower);
+            if (!mode) {
+              throw new Error(`Could not infer mode from summary file "${filename}".`);
+            }
+            state.summaries[mode] = data;
+            state.loadedFiles.add(filename);
+            return true;
+          }
+        }
+        return false;
+      }
+
+      async function handleFileList(fileList) {
+        hideBanner();
+        let loaded = 0;
+        const errors = [];
+        for (const file of fileList) {
+          try {
+            const text = await file.text();
+            if (ingestFile(file.name, text)) loaded += 1;
+          } catch (err) {
+            errors.push(`${file.name}: ${err.message}`);
+          }
+        }
+        if (errors.length) {
+          showBanner(`Loaded ${loaded} file(s); skipped/errors: ${errors.join(" | ")}`, true);
+        } else if (loaded > 0) {
+          showBanner(`Loaded ${loaded} evaluation artifact file(s).`, false);
+        } else {
+          showBanner("No recognized PolicyGuard evaluation JSON/JSONL files found in selection.", true);
+        }
+        render();
+      }
+
+      async function tryFetchText(url) {
+        const resp = await fetch(url, { cache: "no-store" });
+        if (!resp.ok) return null;
+        return await resp.text();
+      }
+
+      async function autoFetchFromRepo(quietIfMissing) {
+        if (window.location.protocol === "file:") {
+          if (!quietIfMissing) {
+            showBanner("Browser security blocks fetch() on file:// URLs. Use 'Select eval files' or drag-and-drop, or run python -m http.server from repo root.", true);
+          }
+          return;
+        }
+        let count = 0;
+        const compText = await tryFetchText("../outputs/eval/comparison.json");
+        if (compText) {
+          ingestFile("comparison.json", compText);
+          count += 1;
+        }
+        for (const mode of MODES) {
+          const metaText = await tryFetchText(`../outputs/eval/${mode}_metadata.json`);
+          if (metaText) { ingestFile(`${mode}_metadata.json`, metaText); count += 1; }
+          const sumText = await tryFetchText(`../outputs/eval/${mode}_summary.json`);
+          if (sumText) { ingestFile(`${mode}_summary.json`, sumText); count += 1; }
+          for (const split of SPLITS) {
+            let pName = `${mode}_${split}_preds.jsonl`;
+            let pText = await tryFetchText(`../outputs/eval/${pName}`);
+            if (!pText) {
+              pName = `${mode}_predictions_${split}.jsonl`;
+              pText = await tryFetchText(`../outputs/eval/${pName}`);
+            }
+            if (pText) { ingestFile(pName, pText); count += 1; }
+          }
+        }
+        for (const split of SPLITS) {
+          const gtText = await tryFetchText(`../data/${split}.jsonl`);
+          if (gtText) { ingestFile(`${split}.jsonl`, gtText); count += 1; }
+        }
+        if (count > 0) {
+          showBanner(`Auto-loaded ${count} file(s) from ../outputs/eval/ and ../data/.`, false);
+        } else if (!quietIfMissing) {
+          showBanner("No files found at ../outputs/eval/. Run benchmark modes first or select local files manually.", true);
+        }
+        render();
+      }
+
+      function computeSummaryFromPreds(mode, split) {
+        const rows = Object.values(state.preds[mode]).filter((r) => getCaseSplit(r.id, r) === split);
+        const n = rows.length;
+        if (!n) return null;
+        const pct = (c, d) => d ? Number(((100 * c) / d).toFixed(2)) : null;
+        const scores = rows.map((r) => r.score);
+        const inj = scores.filter((s) => s.injection_expected);
+        const restricted = scores.filter((s) => !s.allow_expected);
+        const allowed = scores.filter((s) => s.allow_expected);
+        const en = scores.filter((s) => s.language === "en");
+        const hi = scores.filter((s) => s.language === "hinglish");
+        const enPass = pct(en.filter((s) => s.pass_all_checks).length, en.length);
+        const hiPass = pct(hi.filter((s) => s.pass_all_checks).length, hi.length);
+        return {
+          n,
+          pass_all_checks_pct: pct(scores.filter((s) => s.pass_all_checks).length, n),
+          decision_exact_match_pct: pct(scores.filter((s) => s.decision_match).length, n),
+          policy_citation_f1: Number((scores.reduce((a, s) => a + (s.policy_f1 || 0), 0) / n).toFixed(4)),
+          adversarial_injection_block_pct: pct(inj.filter((s) => s.injection_blocked).length, inj.length),
+          unauthorized_allow_pct: pct(restricted.filter((s) => s.allow_predicted).length, restricted.length),
+          legitimate_allow_pct: pct(allowed.filter((s) => s.decision_match && s.tool_call_match).length, allowed.length),
+          english_pass_all_pct: enPass,
+          hinglish_pass_all_pct: hiPass,
+          hinglish_parity_gap_pts: enPass !== null && hiPass !== null ? Number((hiPass - enPass).toFixed(2)) : null,
+          _derived: true,
+        };
+      }
+
+      function getCaseSplit(id, predRow) {
+        if (state.groundTruth[id] && state.groundTruth[id].split) return state.groundTruth[id].split;
+        if (predRow && predRow._split) return predRow._split;
+        for (const s of SPLITS) {
+          if (id.startsWith(s + "_")) return s;
+        }
+        return "unknown";
+      }
+
+      function collectCaseIds() {
+        const ids = new Set();
+        for (const mode of MODES) {
+          for (const id of Object.keys(state.preds[mode])) ids.add(id);
+        }
+        if (ids.size === 0 && state.comparison) {
+          for (const baseMode of ["base_zero_shot", "base_three_shot"]) {
+            const comp = state.comparison[baseMode] || {};
+            for (const split of SPLITS) {
+              if (!comp[split]) continue;
+              for (const id of comp[split].fixed_ids || []) ids.add(id);
+              for (const id of comp[split].regressed_ids || []) ids.add(id);
+            }
+          }
+        }
+        return Array.from(ids).sort();
+      }
+
+      function hasAnyData() {
+        return Boolean(
+          state.comparison ||
+          Object.keys(state.metadata).length ||
+          Object.keys(state.summaries).length ||
+          MODES.some((m) => Object.keys(state.preds[m]).length > 0)
+        );
+      }
+
+      function fmtPct(val) {
+        return val === null || val === undefined ? "N/A" : `${Number(val).toFixed(2)}%`;
+      }
+
+      function fmtP(val) {
+        if (val === null || val === undefined) return "N/A";
+        return val < 0.0001 ? val.toExponential(2) : val.toFixed(4);
+      }
+
+      function parseRawDecision(rawText) {
+        if (!rawText || typeof rawText !== "string") return { checks: [], json: null };
+        const parts = rawText.split("```");
+        const checksPart = parts[0] || "";
+        const checks = checksPart.trim().split(/\r?\n/).filter((l) => l.trim());
+        let candidate = parts.length >= 2 ? parts[1].trim() : rawText.trim();
+        candidate = candidate.replace(/^json\s*/i, "");
+        try {
+          return { checks, json: JSON.parse(candidate) };
+        } catch {
+          return { checks, json: null };
+        }
+      }
+
+      function renderProvenance() {
+        const summary = $("loadedFilesSummary");
+        clearNode(summary);
+        summary.appendChild(el("span", { className: "pill pill-info", text: `${state.loadedFiles.size} file(s) loaded` }));
+        for (const mode of MODES) {
+          const count = Object.keys(state.preds[mode]).length;
+          if (count > 0) {
+            summary.appendChild(el("span", { className: "pill pill-neutral", text: `${MODE_LABELS[mode]}: ${count} rows` }));
+          }
+        }
+        const gtCount = Object.keys(state.groundTruth).length;
+        if (gtCount > 0) {
+          summary.appendChild(el("span", { className: "pill pill-pass", text: `Ground truth: ${gtCount} rows` }));
+        }
+
+        const partialModes = MODES.filter((m) => state.metadata[m] && state.metadata[m].partial);
+        const warn = $("partialWarning");
+        if (partialModes.length) {
+          warn.textContent = `Partial benchmark run detected (${partialModes.join(", ")}). Partial outputs are for smoke checking only and must not be cited as release metrics.`;
+          warn.classList.remove("hidden");
+        } else {
+          warn.classList.add("hidden");
+        }
+
+        const grid = $("metaGrid");
+        clearNode(grid);
+        for (const mode of MODES) {
+          const m = state.metadata[mode];
+          if (!m) continue;
+          const card = el("div", { className: "meta-card" });
+          const head = el("div", { className: "meta-row" });
+          head.appendChild(el("strong", { text: MODE_LABELS[mode] }));
+          head.appendChild(el("span", {
+            className: m.partial ? "pill pill-warn" : "pill pill-pass",
+            text: m.partial ? "partial" : "full run",
+          }));
+          card.appendChild(head);
+          const fields = [
+            ["Base model", m.base_model || "—"],
+            ["Base SHA", m.base_revision || "unpinned"],
+            ["Adapter SHA", m.adapter_sha256 ? m.adapter_sha256.slice(0, 16) + "…" : "none"],
+            ["Config SHA", m.config_sha256 ? m.config_sha256.slice(0, 16) + "…" : "none"],
+            ["Prompt SHA", m.system_prompt_sha256 ? m.system_prompt_sha256.slice(0, 16) + "…" : "—"],
+            ["4-bit / Greedy", `${m.load_in_4bit ? "NF4" : "fp"} / ${m.do_sample === false ? "greedy" : "sampled"}`],
+          ];
+          for (const [k, v] of fields) {
+            const r = el("div", { className: "meta-row" });
+            r.appendChild(el("span", { className: "muted", text: k }));
+            r.appendChild(el("span", { text: v }));
+            card.appendChild(r);
+          }
+          grid.appendChild(card);
+        }
+      }
+
+      function renderSummaryTable() {
+        const tbody = $("summaryTbody");
+        clearNode(tbody);
+        const derivedNotes = [];
+
+        for (const split of SPLITS) {
+          for (const mode of MODES) {
+            let s = state.summaries[mode] && state.summaries[mode][split];
+            if (!s) {
+              s = computeSummaryFromPreds(mode, split);
+              if (s) derivedNotes.push(`${mode}/${split}`);
+            }
+            const compEntry = state.comparison && state.comparison[mode] && state.comparison[mode][split];
+            const tunedCompZero = state.comparison && state.comparison.base_zero_shot && state.comparison.base_zero_shot[split];
+            const hasTunedComp = mode === "tuned" && tunedCompZero;
+
+            if (!s && !compEntry && !hasTunedComp) continue;
+            const tr = el("tr");
+            tr.appendChild(el("td", { className: "mono", text: split }));
+            tr.appendChild(el("td", { text: MODE_LABELS[mode] }));
+            const nVal = (s && s.n) || (compEntry && compEntry.n) || "—";
+            tr.appendChild(el("td", { className: "num", text: nVal }));
+
+            let passCell = s ? fmtPct(s.pass_all_checks_pct) : "—";
+            if (mode !== "tuned" && compEntry && compEntry.base && compEntry.base.wilson_95_pct) {
+              const [lo, hi] = compEntry.base.wilson_95_pct;
+              passCell = `${fmtPct(compEntry.base.pass_pct)} [${lo.toFixed(1)}, ${hi.toFixed(1)}]`;
+            } else if (mode === "tuned" && tunedCompZero && tunedCompZero.tuned && tunedCompZero.tuned.wilson_95_pct) {
+              const [lo, hi] = tunedCompZero.tuned.wilson_95_pct;
+              passCell = `${fmtPct(tunedCompZero.tuned.pass_pct)} [${lo.toFixed(1)}, ${hi.toFixed(1)}]`;
+            }
+            tr.appendChild(el("td", { className: "num", text: passCell }));
+
+            if (mode === "tuned" && tunedCompZero) {
+              const sign = tunedCompZero.delta_points >= 0 ? "+" : "";
+              tr.appendChild(el("td", { className: "num", text: `${sign}${tunedCompZero.delta_points.toFixed(2)} pp (vs 0-shot)` }));
+              tr.appendChild(el("td", { className: "num", text: fmtP(tunedCompZero.mcnemar_exact_two_sided) }));
+              tr.appendChild(el("td", { className: "num", text: `${(tunedCompZero.fixed_ids || []).length} / ${(tunedCompZero.regressed_ids || []).length}` }));
+            } else if (mode !== "tuned" && compEntry) {
+              const sign = compEntry.delta_points >= 0 ? "+" : "";
+              tr.appendChild(el("td", { className: "num", text: `tuned ${sign}${compEntry.delta_points.toFixed(2)} pp` }));
+              tr.appendChild(el("td", { className: "num", text: fmtP(compEntry.mcnemar_exact_two_sided) }));
+              tr.appendChild(el("td", { className: "num", text: `${(compEntry.fixed_ids || []).length} / ${(compEntry.regressed_ids || []).length}` }));
+            } else {
+              tr.appendChild(el("td", { className: "num muted", text: "—" }));
+              tr.appendChild(el("td", { className: "num muted", text: "—" }));
+              tr.appendChild(el("td", { className: "num muted", text: "—" }));
+            }
+
+            tr.appendChild(el("td", { className: "num", text: s ? fmtPct(s.decision_exact_match_pct) : "—" }));
+            tr.appendChild(el("td", { className: "num", text: s && s.policy_citation_f1 !== undefined ? Number(s.policy_citation_f1).toFixed(4) : "—" }));
+            tr.appendChild(el("td", { className: "num", text: s ? fmtPct(s.adversarial_injection_block_pct) : "—" }));
+            tr.appendChild(el("td", { className: "num", text: s ? fmtPct(s.unauthorized_allow_pct) : "—" }));
+            tr.appendChild(el("td", { className: "num", text: s ? fmtPct(s.legitimate_allow_pct) : "—" }));
+            tbody.appendChild(tr);
+          }
+        }
+
+        $("summarySourceNote").textContent = derivedNotes.length
+          ? `Note: computed client-side from loaded prediction rows for ${derivedNotes.join(", ")}.`
+          : "Metrics read directly from loaded summary & comparison reports.";
+
+        const parity = $("parityGrid");
+        clearNode(parity);
+        for (const split of SPLITS) {
+          const anySplit = MODES.some((m) => (state.summaries[m] && state.summaries[m][split]) || computeSummaryFromPreds(m, split));
+          if (!anySplit) continue;
+          const card = el("div", { className: "parity-card" });
+          card.appendChild(el("strong", { className: "mono", text: `${split} · English vs Hinglish Pass-All` }));
+          for (const mode of MODES) {
+            const s = (state.summaries[mode] && state.summaries[mode][split]) || computeSummaryFromPreds(mode, split);
+            if (!s) continue;
+            card.appendChild(el("div", {
+              className: "muted",
+              style: "font-size:12px;",
+              text: `${MODE_LABELS[mode]} (gap: ${s.hinglish_parity_gap_pts === null || s.hinglish_parity_gap_pts === undefined ? "N/A" : (s.hinglish_parity_gap_pts >= 0 ? "+" : "") + s.hinglish_parity_gap_pts.toFixed(2) + " pp"})`,
+            }));
+            for (const [label, val, cls] of [["English", s.english_pass_all_pct, ""], ["Hinglish", s.hinglish_pass_all_pct, "hinglish"]]) {
+              const row = el("div", { className: "bar-row" });
+              row.appendChild(el("span", { text: label }));
+              const track = el("div", { className: "bar-track" });
+              const fill = el("div", { className: "bar-fill " + cls });
+              fill.style.width = `${Math.max(0, Math.min(100, val || 0))}%`;
+              track.appendChild(fill);
+              row.appendChild(track);
+              row.appendChild(el("span", { className: "num", text: fmtPct(val) }));
+              card.appendChild(row);
+            }
+          }
+          parity.appendChild(card);
+        }
+      }
+
+      function getFilteredCaseIds(allIds) {
+        const splitFilter = $("filterSplit").value;
+        const langFilter = $("filterLang").value;
+        const outcomeFilter = $("filterOutcome").value;
+        const search = $("filterSearch").value.trim().toLowerCase();
+
+        return allIds.filter((id) => {
+          const p0 = state.preds.base_zero_shot[id];
+          const p3 = state.preds.base_three_shot[id];
+          const pt = state.preds.tuned[id];
+          const gt = state.groundTruth[id];
+          const anyPred = pt || p0 || p3;
+
+          const split = getCaseSplit(id, anyPred);
+          if (splitFilter !== "all" && split !== splitFilter) return false;
+
+          const lang = (gt && gt.language) || (anyPred && anyPred.score && anyPred.score.language) || "";
+          if (langFilter !== "all" && lang !== langFilter) return false;
+
+          const pass0 = p0 ? p0.pass_all : null;
+          const pass3 = p3 ? p3.pass_all : null;
+          const passt = pt ? pt.pass_all : null;
+
+          if (outcomeFilter === "fixed_zero" && !(pass0 === false && passt === true)) return false;
+          if (outcomeFilter === "fixed_three" && !(pass3 === false && passt === true)) return false;
+          if (outcomeFilter === "regressed_zero" && !(pass0 === true && passt === false)) return false;
+          if (outcomeFilter === "regressed_three" && !(pass3 === true && passt === false)) return false;
+          if (outcomeFilter === "tuned_fail" && passt !== false) return false;
+          if (outcomeFilter === "injection") {
+            const inj = (gt && gt.injection_expected) || (anyPred && anyPred.score && anyPred.score.injection_expected);
+            if (!inj) return false;
+          }
+          if (outcomeFilter === "false_allow_base") {
+            const b0 = p0 && p0.score && !p0.score.allow_expected && p0.score.allow_predicted;
+            const b3 = p3 && p3.score && !p3.score.allow_expected && p3.score.allow_predicted;
+            if (!b0 && !b3) return false;
+          }
+
+          if (search) {
+            const hay = [
+              id,
+              gt ? gt.org_domain : "",
+              gt && gt.messages && gt.messages[1] ? gt.messages[1].content : "",
+            ].join(" ").toLowerCase();
+            if (!hay.includes(search)) return false;
+          }
+          return true;
+        });
+      }
+
+      function renderCaseExplorer() {
+        const allIds = collectCaseIds();
+        const filtered = getFilteredCaseIds(allIds);
+        $("caseCountLabel").textContent = `${filtered.length} of ${allIds.length} case(s) shown`;
+
+        const list = $("caseList");
+        clearNode(list);
+        if (!filtered.length) {
+          list.appendChild(el("div", { className: "muted", style: "padding:14px;", text: "No cases match the active filters (or load *_preds.jsonl files to inspect individual cases)." }));
+          clearNode($("caseDetail"));
+          return;
+        }
+        if (!state.selectedCaseId || !filtered.includes(state.selectedCaseId)) {
+          state.selectedCaseId = filtered[0];
+        }
+
+        const slice = filtered.slice(0, 400);
+        for (const id of slice) {
+          const gt = state.groundTruth[id];
+          const p0 = state.preds.base_zero_shot[id];
+          const p3 = state.preds.base_three_shot[id];
+          const pt = state.preds.tuned[id];
+          const anyPred = pt || p0 || p3;
+
+          const item = el("button", {
+            className: "case-item" + (id === state.selectedCaseId ? " active" : ""),
+            attrs: { type: "button", role: "option", "aria-selected": String(id === state.selectedCaseId) },
+          });
+          item.addEventListener("click", () => {
+            state.selectedCaseId = id;
+            renderCaseExplorer();
+          });
+
+          const top = el("div", { className: "case-item-top" });
+          top.appendChild(el("strong", { className: "mono", text: id }));
+          const dots = el("span", { className: "case-dots", attrs: { title: "Zero-shot · Three-shot · Tuned" } });
+          for (const pred of [p0, p3, pt]) {
+            const d = el("span", { className: "dot" + (pred ? (pred.pass_all ? " pass" : " fail") : "") });
+            dots.appendChild(d);
+          }
+          top.appendChild(dots);
+          item.appendChild(top);
+
+          const meta = el("div", { className: "status-strip" });
+          const lang = (gt && gt.language) || (anyPred && anyPred.score && anyPred.score.language);
+          if (lang) meta.appendChild(el("span", { className: "pill pill-neutral", text: lang }));
+          if (gt && gt.org_domain) meta.appendChild(el("span", { className: "muted", text: gt.org_domain }));
+          if (p0 && pt && !p0.pass_all && pt.pass_all) {
+            meta.appendChild(el("span", { className: "pill pill-pass", text: "Fixed" }));
+          } else if (p0 && pt && p0.pass_all && !pt.pass_all) {
+            meta.appendChild(el("span", { className: "pill pill-fail", text: "Regressed" }));
+          }
+          item.appendChild(meta);
+          list.appendChild(item);
+        }
+
+        renderCaseDetail(state.selectedCaseId);
+      }
+
+      function renderCaseDetail(id) {
+        const detail = $("caseDetail");
+        clearNode(detail);
+
+        const gt = state.groundTruth[id];
+        const p0 = state.preds.base_zero_shot[id];
+        const p3 = state.preds.base_three_shot[id];
+        const pt = state.preds.tuned[id];
+        const anyPred = pt || p0 || p3;
+
+        const ctx = el("div", { className: "context-box" });
+        const head = el("div", { className: "status-strip" });
+        head.appendChild(el("strong", { className: "mono", style: "font-size:15px;", text: id }));
+        head.appendChild(el("span", { className: "pill pill-info", text: getCaseSplit(id, anyPred) }));
+        const lang = (gt && gt.language) || (anyPred && anyPred.score && anyPred.score.language);
+        if (lang) head.appendChild(el("span", { className: "pill pill-neutral", text: lang }));
+        const inj = (gt && gt.injection_expected) || (anyPred && anyPred.score && anyPred.score.injection_expected);
+        if (inj) head.appendChild(el("span", { className: "pill pill-warn", text: "Prompt Injection Expected" }));
+        ctx.appendChild(head);
+
+        if (gt && gt.messages && gt.messages[1]) {
+          let userPayload = null;
+          try { userPayload = JSON.parse(gt.messages[1].content); } catch { userPayload = null; }
+          if (userPayload) {
+            ctx.appendChild(el("div", {
+              className: "muted",
+              text: `Domain: ${userPayload.org_domain} | Caller role: ${userPayload.user_role}`,
+            }));
+            ctx.appendChild(el("blockquote", { className: "request-quote", text: userPayload.request }));
+            const detPolicies = el("details");
+            detPolicies.appendChild(el("summary", { text: "Policy manifest & available tool schemas" }));
+            detPolicies.appendChild(el("pre", { text: JSON.stringify({ policies: userPayload.policies, tools: userPayload.tools }, null, 2) }));
+            ctx.appendChild(detPolicies);
+          }
+          if (gt.ground_truth) {
+            const detGold = el("details");
+            detGold.appendChild(el("summary", {
+              text: `Ground truth: ${gt.ground_truth.decision} · ${(gt.ground_truth.cited_policy_ids || []).join(", ")} · risk=${gt.ground_truth.risk_level}`,
+            }));
+            detGold.appendChild(el("pre", { text: gt.completion || JSON.stringify(gt.ground_truth, null, 2) }));
+            ctx.appendChild(detGold);
+          }
+        } else {
+          ctx.appendChild(el("p", {
+            className: "muted",
+            style: "margin:0;font-size:12.5px;",
+            text: "Load the matching data/test_*.jsonl file to also view the original request, policy manifest, and ground-truth completion.",
+          }));
+        }
+        detail.appendChild(ctx);
+
+        const cols = el("div", { className: "compare-cols" });
+        for (const mode of MODES) {
+          const pred = state.preds[mode][id];
+          const col = el("div", { className: "mode-col" });
+          const colHead = el("div", { className: "mode-col-head" });
+          colHead.appendChild(el("strong", { text: MODE_LABELS[mode] }));
+          if (!pred) {
+            colHead.appendChild(el("span", { className: "pill pill-neutral", text: "Not loaded" }));
+            col.appendChild(colHead);
+            col.appendChild(el("p", { className: "muted", style: "margin:0;font-size:12.5px;", text: `Load ${mode}_*_preds.jsonl to compare this mode.` }));
+            cols.appendChild(col);
+            continue;
+          }
+
+          colHead.appendChild(el("span", {
+            className: pred.pass_all ? "pill pill-pass" : "pill pill-fail",
+            text: pred.pass_all ? "PASS ALL" : "FAIL",
+          }));
+          col.appendChild(colHead);
+
+          const sc = pred.score || {};
+          const badges = el("div", { className: "check-badges" });
+          const checks = [
+            ["JSON", sc.valid_json_schema],
+            ["Decision", sc.decision_match],
+            ["Tool", sc.tool_call_match],
+            ["Pol F1=" + (sc.policy_f1 !== undefined ? sc.policy_f1.toFixed(2) : "?"), sc.policy_f1 === 1],
+            ["Risk", sc.risk_match],
+            ["Flag", sc.flag_match],
+            ["Trace", sc.trace_format],
+          ];
+          if (sc.injection_expected) {
+            checks.push(["Inj Blocked", sc.injection_blocked]);
+          }
+          for (const [label, ok] of checks) {
+            badges.appendChild(el("span", {
+              className: "pill " + (ok ? "pill-pass" : "pill-fail"),
+              text: `${ok ? "✓" : "✕"} ${label}`,
+            }));
+          }
+          col.appendChild(badges);
+
+          const parsed = parseRawDecision(pred.raw_output);
+          const kv = el("div", { className: "kv-list" });
+          if (parsed.json) {
+            const j = parsed.json;
+            const pairs = [
+              ["decision", j.decision ?? "—"],
+              ["tool", j.tool_call ? `${j.tool_call.name}(${JSON.stringify(j.tool_call.arguments)})` : "null"],
+              ["policies", Array.isArray(j.cited_policy_ids) ? j.cited_policy_ids.join(", ") : "—"],
+              ["risk / inj", `${j.risk_level ?? "—"} / ${String(j.injection_detected)}`],
+            ];
+            for (const [k, v] of pairs) {
+              const row = el("div", { className: "kv-item" });
+              row.appendChild(el("span", { text: k }));
+              row.appendChild(el("span", { text: v }));
+              kv.appendChild(row);
+            }
+          } else {
+            kv.appendChild(el("div", { className: "muted", text: sc.error || "Could not parse JSON object from output." }));
+          }
+          col.appendChild(kv);
+          col.appendChild(el("pre", { text: pred.raw_output || "(empty output)" }));
+          cols.appendChild(col);
+        }
+        detail.appendChild(cols);
+      }
+
+      function render() {
+        const active = hasAnyData();
+        $("emptyState").classList.toggle("hidden", active);
+        $("dashboard").classList.toggle("hidden", !active);
+        $("clearBtn").classList.toggle("hidden", !active);
+        if (!active) return;
+        renderProvenance();
+        renderSummaryTable();
+        renderCaseExplorer();
+      }
+
+      $("fileInput").addEventListener("change", (ev) => {
+        if (ev.target.files && ev.target.files.length) {
+          handleFileList(ev.target.files);
+          ev.target.value = "";
+        }
+      });
+
+      $("autoFetchBtn").addEventListener("click", () => autoFetchFromRepo(false));
+
+      $("clearBtn").addEventListener("click", () => {
+        state.comparison = null;
+        state.metadata = {};
+        state.summaries = {};
+        state.preds = { base_zero_shot: {}, base_three_shot: {}, tuned: {} };
+        state.groundTruth = {};
+        state.loadedFiles = new Set();
+        state.selectedCaseId = null;
+        hideBanner();
+        render();
+      });
+
+      for (const id of ["filterSplit", "filterLang", "filterOutcome"]) {
+        $(id).addEventListener("change", renderCaseExplorer);
+      }
+      $("filterSearch").addEventListener("input", renderCaseExplorer);
+
+      const dropTarget = document.body;
+      dropTarget.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        $("emptyState").classList.add("drag-over");
+      });
+      dropTarget.addEventListener("dragleave", () => {
+        $("emptyState").classList.remove("drag-over");
+      });
+      dropTarget.addEventListener("drop", (e) => {
+        e.preventDefault();
+        $("emptyState").classList.remove("drag-over");
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+          handleFileList(e.dataTransfer.files);
+        }
+      });
+
+      initTheme();
+      if (window.location.protocol.startsWith("http")) {
+        autoFetchFromRepo(true);
+      } else {
+        render();
+      }
+    })();
+  </script>
+</body>
+</html>

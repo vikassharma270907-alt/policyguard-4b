@@ -1,0 +1,6 @@
+{
+  "raw_base_model_name_or_path": "togethercomputer/Qwen3.5-4B",
+  "canonical_base_model_name_or_path": "Qwen/Qwen3.5-4B",
+  "r": 32,
+  "lora_alpha": 64
+}

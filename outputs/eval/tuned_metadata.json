@@ -1,0 +1,18 @@
+{
+  "mode": "tuned",
+  "base_model": "Qwen/Qwen3.5-4B",
+  "adapter_path": "/kaggle/input/policyguard-4b-adapter",
+  "config_sha256": "87bd5ac5c97c982c87f258bff6a0f236687826aea2fb0146473992df2cce24e6",
+  "adapter_sha256": "972e4b3773aa7aa9e710c9c4de34bf140d19c392da26da4b2eb346b5e50c17c6",
+  "system_prompt_sha256": "b64859056012eabbcd7f5e6215607ef1086199c7c8235c07e8d076f95413b6d1",
+  "max_per_split": 0,
+  "batch_size": 4,
+  "include_counterfactual": true,
+  "use_causal_lm_fallback": false,
+  "load_in_4bit": true,
+  "do_sample": false,
+  "few_shot_prefix_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "base_revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+  "max_new_tokens": 512,
+  "partial": false
+}

@@ -1,0 +1,18 @@
+{
+  "mode": "base_zero_shot",
+  "base_model": "Qwen/Qwen3.5-4B",
+  "adapter_path": null,
+  "config_sha256": null,
+  "adapter_sha256": null,
+  "system_prompt_sha256": "b64859056012eabbcd7f5e6215607ef1086199c7c8235c07e8d076f95413b6d1",
+  "max_per_split": 0,
+  "batch_size": 4,
+  "include_counterfactual": true,
+  "use_causal_lm_fallback": false,
+  "load_in_4bit": true,
+  "do_sample": false,
+  "few_shot_prefix_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "base_revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+  "max_new_tokens": 512,
+  "partial": false
+}

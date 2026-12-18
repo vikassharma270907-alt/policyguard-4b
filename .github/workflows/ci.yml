@@ -1,0 +1,53 @@
+﻿name: PolicyGuard-4B CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+  workflow_dispatch:
+
+jobs:
+  verify:
+    name: Verify (${{ matrix.os }} - Py${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.11", "3.12"]
+    env:
+      PYTHONPATH: .
+      PYTHONIOENCODING: "utf-8"
+      PYTHONUTF8: "1"
+      PYTHONUNBUFFERED: "1"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: "pip"
+
+      - name: Install package and dev dependencies
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+          python -m pip install ruff
+
+      - name: Lint and compile checks
+        shell: bash
+        run: |
+          ruff check src scripts tests
+          python -m compileall -q src scripts tests
+
+      - name: Run test suite and preflight
+        shell: bash
+        run: |
+          python -m pytest -q
+          python -m src.adaption_pipeline.upload_and_adapt
+          python -m src.adaption_pipeline.run_autoscientist --dataset-id preview
