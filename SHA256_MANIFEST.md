@@ -33,7 +33,7 @@ Verified package manifest covering **114** clean source, dataset, adapter, evide
 | `ENVIRONMENT_SPEC.md` | 2,657 | `c9912bd856d6903219b276c57208e5dc5228eca74c6a42cb24d923f2d323e4ff` |
 | `FULL_AUDIT_REPORT.md` | 12,649 | `1ba349a3f64afaeb02215ca21e99fbeda9e0a74d4c03c73ada2b9a3d57fc1b41` |
 | `HACKATHON_COMPLIANCE.md` | 10,281 | `25e316c3c014bdce91b3bd59f89e8c1930fc3ca3446e204839936432d0e89cd3` |
-| `LICENSE` | 9,560 | `5739e3174000f35e772c919eb1189dc4f4355a546cfe966cd2a14a260d14028d` |
+| `LICENSE` | 11,358 | `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30` |
 | `README.md` | 14,184 | `addc1a67e11ba6bbd000c0aa9eb1394bc0c948dba3efb98887640342c43e9243` |
 | `SUBMISSION_CHECKLIST.md` | 3,569 | `e789b95bbf4aaa8e610d95e25da20a76e9258ca272eb84bf8452bc7b6adb7ec5` |
 | `TEST_RESULTS.md` | 5,979 | `66a117b88bbb3c110c2f214b91ba2b72bc944f5b8ef6203b3fcd930242553263` |
@@ -73,7 +73,7 @@ Verified package manifest covering **114** clean source, dataset, adapter, evide
 | `outputs/eval/base_three_shot_counterfactual_summary.json` | 6,769 | `d3eeb2e0af16842655363e3823a7489924974ad8706d81edbc042efbea61c40a` |
 | `outputs/eval/base_three_shot_counterfactual_summary.md` | 438 | `c2854eaec41dc73b0f879beb0c75d86bff5b18bd9536409463c0e2353514b1ae` |
 | `outputs/eval/base_three_shot_metadata.json` | 595 | `2143ea86ae5533bfb31106251be05a2fa416f034bc26578bea00f1cd3d80a1ce` |
-| `outputs/eval/base_three_shot_summary.json` | 2,480 | `9e2acc6e888c4d0761dc85d034324ed484aeccdf1fc6ddfa6c48b562def73b85` |
+| `outputs/eval/base_three_shot_summary.json` | 2,480 | `9e2acc6e888c4d0761dc85d034324ed484aeccdf1fc6ddfa6c48b562def73b85  ` |
 | `outputs/eval/base_three_shot_summary.md` | 599 | `b8412bba576047a4a93b8192948687dc241a2e7ca5b6146869b99508a10ada9a` |
 | `outputs/eval/base_three_shot_test_adversarial_preds.jsonl` | 126,674 | `879a26c58f7aca5d44b264b84c9e694a38a61705ed6dee4274cb31ca1538f762` |
 | `outputs/eval/base_three_shot_test_counterfactual_preds.jsonl` | 156,660 | `01c5e27f991633472b246add45a894543292d7a0e6216ed9bc2c14656c1542a3` |
