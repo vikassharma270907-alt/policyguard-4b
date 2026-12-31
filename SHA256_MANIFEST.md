@@ -73,7 +73,7 @@ Verified package manifest covering **114** clean source, dataset, adapter, evide
 | `outputs/eval/base_three_shot_counterfactual_summary.json` | 6,769 | `d3eeb2e0af16842655363e3823a7489924974ad8706d81edbc042efbea61c40a` |
 | `outputs/eval/base_three_shot_counterfactual_summary.md` | 438 | `c2854eaec41dc73b0f879beb0c75d86bff5b18bd9536409463c0e2353514b1ae` |
 | `outputs/eval/base_three_shot_metadata.json` | 595 | `2143ea86ae5533bfb31106251be05a2fa416f034bc26578bea00f1cd3d80a1ce` |
-| `outputs/eval/base_three_shot_summary.json` | 2,480 | `9e2acc6e888c4d0761dc85d034324ed484aeccdf1fc6ddfa6c48b562def73b85  ` |
+| `outputs/eval/base_three_shot_summary.json` | 2,480 | `9e2acc6e888c4d0761dc85d034324ed484aeccdf1fc6ddfa6c48b562def73b85` |
 | `outputs/eval/base_three_shot_summary.md` | 599 | `b8412bba576047a4a93b8192948687dc241a2e7ca5b6146869b99508a10ada9a` |
 | `outputs/eval/base_three_shot_test_adversarial_preds.jsonl` | 126,674 | `879a26c58f7aca5d44b264b84c9e694a38a61705ed6dee4274cb31ca1538f762` |
 | `outputs/eval/base_three_shot_test_counterfactual_preds.jsonl` | 156,660 | `01c5e27f991633472b246add45a894543292d7a0e6216ed9bc2c14656c1542a3` |
